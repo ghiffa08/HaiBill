@@ -101,7 +101,7 @@ jobs:
   site:
     name: Build website
     needs: apk
-    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.event_name == 'release') }}
+    if: ${{ always() && !cancelled() && (github.ref == 'refs/heads/main' || github.event_name == 'release') }}
     runs-on: ubuntu-latest
     defaults:
       run:
