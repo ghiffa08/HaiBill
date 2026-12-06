@@ -147,14 +147,88 @@ details.faq-item[open] .faq-chevron {
   transform: rotate(180deg);
 }
 
+/* Realistic Flagship Smartphone Hardware Chassis */
+.phone-scene {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.phone-chassis {
+  position: relative;
+  width: 308px;
+  height: 632px;
+  border-radius: 50px;
+  padding: 3px;
+  background: linear-gradient(145deg, #4A5060 0%, #232732 38%, #151820 72%, #3A4050 100%);
+  box-shadow:
+    0 36px 80px -20px rgba(15, 20, 32, 0.34),
+    0 12px 28px -8px rgba(15, 20, 32, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28);
+}
+
+:root[data-theme="dark"] .phone-chassis {
+  box-shadow:
+    0 40px 90px -18px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Side Titanium Hardware Buttons */
+.phone-chassis::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 126px;
+  width: 3px;
+  height: 82px;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(180deg, #434958, #222630 46%, transparent 46%, transparent 54%, #434958 54%, #222630);
+}
+
+.phone-chassis::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 158px;
+  width: 3px;
+  height: 52px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #484E5E, #222630);
+}
+
+.phone-bezel {
+  width: 100%;
+  height: 100%;
+  border-radius: 47px;
+  background-color: #0D0F14;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-screen {
+  position: relative;
+  flex: 1;
+  border-radius: 39px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  /* Exact HaiBill Split Backdrop: Warm Beige top + Dark Slate bottom */
+  background: linear-gradient(180deg, #EAE4DF 0%, #EAE4DF 43%, #464E5E 43%, #464E5E 100%);
+  color: #242A38;
+  user-select: none;
+}
+
 /* Scanner Laser Animation inside Interactive Mockup */
 @keyframes scanSweep {
   0%, 100% { transform: translateY(0px); opacity: 0.65; }
-  50% { transform: translateY(118px); opacity: 1; }
+  50% { transform: translateY(58px); opacity: 1; }
 }
 
 .scan-laser {
-  animation: scanSweep 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: scanSweep 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -191,146 +191,272 @@
             </ul>
           </div>
 
-          <!-- Interactive Ultra-Clean Phone Showcase (5 cols) -->
-          <div class="lg:col-span-5 flex flex-col items-center">
+          <!-- Realistic Flagship Smartphone Hero Showcase (5 cols) -->
+          <div class="lg:col-span-5 phone-scene py-2">
+            <!-- Subtle Floating Callout Pill (Top Left, Desktop) -->
             <div
-              class="w-full max-w-[340px] rounded-[2.75rem] bg-[#1D212B] p-3 shadow-2xl ring-1 ring-white/10"
+              aria-hidden="true"
+              class="surface-pill hidden xl:flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-lg absolute -left-8 top-16 z-20"
             >
-              <!-- App Viewport (Matches HaiBill Warm Beige + Floating White Sheet) -->
-              <div class="overflow-hidden rounded-[2.2rem] bg-[#EAE4DF] text-[#242A38]">
-                <!-- Fake Status Bar + Screen Switcher -->
-                <div class="px-5 pt-4 pb-3 flex items-center justify-between">
-                  <span class="text-[11px] font-bold tracking-wider uppercase text-[#464E5E]" id="mock-header-title">
-                    HASIL SCAN
-                  </span>
-                  <div role="tablist" aria-label="Pratinjau layar aplikasi" class="inline-flex rounded-full bg-black/5 p-0.5 text-[10px] font-bold">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected="true"
-                      data-mock-tab="scan"
-                      class="rounded-full bg-white px-2.5 py-1 text-[#242A38] shadow-sm transition-all"
-                    >
-                      Scan
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected="false"
-                      data-mock-tab="home"
-                      class="rounded-full px-2.5 py-1 text-[#697184] transition-all"
-                    >
-                      Budget
-                    </button>
-                  </div>
-                </div>
+              <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                <i data-lucide="scan-line" class="h-4 w-4"></i>
+              </span>
+              <div class="leading-tight">
+                <p class="text-[11px] font-bold">Auto-Crop 60fps</p>
+                <p class="text-[10px] text-muted-token">Deteksi struk instan</p>
+              </div>
+            </div>
 
-                <!-- Curved White Sheet -->
-                <div class="rounded-t-[1.9rem] bg-white px-5 pt-5 pb-6 min-h-[370px] flex flex-col justify-between">
-                  <!-- TAB 1: HASIL SCAN -->
-                  <div id="mock-panel-scan" class="space-y-4">
-                    <div class="flex items-center gap-3.5">
-                      <!-- Mini Receipt Thumbnail with Live Laser -->
-                      <div class="relative h-20 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#F6F5F3] border border-slate-200/80 p-2 flex flex-col justify-between">
-                        <div class="scan-laser pointer-events-none absolute inset-x-0 top-1 h-0.5 bg-emerald-500 shadow-[0_0_8px_#10b981]"></div>
-                        <div class="h-1.5 w-8 rounded bg-slate-800"></div>
-                        <div class="space-y-1">
-                          <div class="h-1 w-full rounded bg-slate-300"></div>
-                          <div class="h-1 w-4/5 rounded bg-slate-300"></div>
-                          <div class="h-1 w-2/3 rounded bg-slate-300"></div>
+            <!-- Subtle Floating Callout Pill (Bottom Right, Desktop) -->
+            <div
+              aria-hidden="true"
+              class="surface-pill hidden xl:flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 shadow-lg absolute -right-6 bottom-24 z-20"
+            >
+              <span class="flex h-7 w-7 items-center justify-center rounded-xl bg-coral-500/15 text-coral-500">
+                <i data-lucide="cpu" class="h-4 w-4"></i>
+              </span>
+              <div class="leading-tight">
+                <p class="text-[11px] font-bold">Qwen2.5 Offline</p>
+                <p class="text-[10px] text-muted-token">0 noise · 100% lokal</p>
+              </div>
+            </div>
+
+            <!-- Titanium Phone Hardware Frame -->
+            <div class="phone-chassis">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <!-- Android Status Bar + Punch-Hole Camera -->
+                  <div class="relative flex items-center justify-between px-6 pt-2.5 pb-1 text-[10px] font-bold text-[#242A38]/80">
+                    <span>21.37</span>
+                    <!-- Front Camera Punch-Hole -->
+                    <span
+                      aria-hidden="true"
+                      class="absolute left-1/2 top-2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#0B0D12] ring-1 ring-black/20"
+                    ></span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[9px] font-extrabold tracking-tight">5G</span>
+                      <span class="rounded-full bg-[#242A38]/85 px-1.5 py-0.2 text-[8.5px] font-bold text-white">94</span>
+                    </div>
+                  </div>
+
+                  <!-- App Header on Warm Beige -->
+                  <div class="px-5 pt-2 pb-3 text-center">
+                    <p id="mock-header-title" class="text-[13px] font-extrabold tracking-wide text-[#242A38]">
+                      HASIL SCAN
+                    </p>
+                    <p id="mock-header-sub" class="text-[10px] font-medium text-[#697184]">
+                      25 Nov 2026 · Struk Taiwan
+                    </p>
+                  </div>
+
+                  <!-- Floating White Rounded Card (Signature HaiBill Sheet) -->
+                  <div class="mx-2.5 flex-1 rounded-[26px] bg-white px-4 pt-4 pb-3.5 shadow-[0_14px_32px_rgba(0,0,0,0.12)] flex flex-col justify-between overflow-hidden">
+                    <!-- SCREEN 1: HASIL SCAN AI -->
+                    <div data-mock-panel="scan" class="space-y-3">
+                      <div class="flex items-center gap-3">
+                        <!-- Cropped Receipt Preview inside Warm Gold Frame -->
+                        <div class="relative h-[78px] w-[62px] shrink-0 rounded-2xl bg-[#F3C64F] p-1.5 flex items-center justify-center">
+                          <div class="relative h-full w-full overflow-hidden rounded-lg bg-white px-1.5 py-1 flex flex-col justify-between shadow-sm">
+                            <div class="scan-laser pointer-events-none absolute inset-x-0 top-1 h-0.5 bg-emerald-500 shadow-[0_0_6px_#10b981]"></div>
+                            <p class="text-[6px] font-black tracking-tighter text-center text-slate-800">7-ELEVEN</p>
+                            <div class="space-y-0.5">
+                              <div class="h-[2px] w-full bg-slate-300"></div>
+                              <div class="h-[2px] w-4/5 bg-slate-300"></div>
+                              <div class="h-[2px] w-full bg-slate-200"></div>
+                            </div>
+                            <div class="flex justify-between items-center border-t border-slate-200 pt-0.5">
+                              <span class="h-[2px] w-3 bg-slate-400"></span>
+                              <span class="text-[5.5px] font-bold font-mono text-coral-600">$100</span>
+                            </div>
+                          </div>
                         </div>
-                        <div class="flex justify-between items-center pt-1 border-t border-slate-200">
-                          <span class="h-1 w-4 rounded bg-slate-400"></span>
-                          <span class="h-1.5 w-5 rounded bg-coral-500"></span>
+
+                        <div class="min-w-0 flex-1">
+                          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-600">
+                            Auto-crop
+                          </span>
+                          <p class="text-[14px] font-extrabold text-[#242A38] truncate mt-0.5">7-ELEVEN</p>
+                          <p class="text-[9.5px] text-slate-400">1 item bersih · EasyCard</p>
+                          <p class="text-[17px] font-extrabold text-[#242A38] font-mono leading-tight mt-0.5">NT$ 100</p>
                         </div>
                       </div>
 
-                      <div class="min-w-0 flex-1">
-                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600 mb-1">
-                          Auto-crop · AI Bersih
+                      <!-- Category Pastel Cards -->
+                      <div class="grid grid-cols-2 gap-2">
+                        <div class="rounded-2xl bg-[#FFEBE6] p-2.5 ring-1 ring-coral-500/40 text-center">
+                          <div class="mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white text-coral-500 shadow-sm">
+                            <i data-lucide="shopping-cart" aria-hidden="true" class="h-3.5 w-3.5"></i>
+                          </div>
+                          <p class="text-[9px] font-extrabold tracking-tight text-[#242A38]">BELANJA HARIAN</p>
+                        </div>
+                        <div class="rounded-2xl bg-[#F8F8FA] p-2.5 border border-slate-100 text-center">
+                          <div class="mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#E0F9FA] text-cyan-600">
+                            <i data-lucide="utensils" aria-hidden="true" class="h-3.5 w-3.5"></i>
+                          </div>
+                          <p class="text-[9px] font-bold tracking-tight text-slate-500">MAKAN & MINUM</p>
+                        </div>
+                      </div>
+
+                      <!-- Clean Item List -->
+                      <div class="rounded-2xl bg-[#F8F8FA] p-2.5 space-y-1.5 border border-slate-100">
+                        <div class="flex items-center justify-between text-[9.5px]">
+                          <span class="font-extrabold text-[#242A38]">Rincian Barang</span>
+                          <span class="rounded-full bg-coral-100 px-1.5 py-0.5 text-[8.5px] font-bold text-coral-600">AI Bersih</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[10.5px] font-semibold pt-1 border-t border-slate-200/70">
+                          <span class="truncate">悠遊卡加值 (Top-Up)</span>
+                          <span class="font-mono font-bold text-[#242A38]">NT$ 100</span>
+                        </div>
+                      </div>
+
+                      <!-- Save Action Row -->
+                      <div class="flex items-center gap-2 pt-0.5">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 text-coral-500 text-xs font-bold">
+                          ×
                         </span>
-                        <p class="text-base font-extrabold truncate">7-ELEVEN</p>
-                        <p class="text-xs text-slate-400">25 Nov 2026 · EasyCard</p>
-                        <p class="text-xl font-extrabold text-[#242A38] mt-0.5 font-mono">NT$ 100</p>
-                      </div>
-                    </div>
-
-                    <!-- Category Chips -->
-                    <div class="grid grid-cols-2 gap-2.5 pt-1">
-                      <div class="rounded-2xl bg-[#FFEBE6] p-3 border border-coral-500/30">
-                        <div class="h-7 w-7 rounded-full bg-white/80 flex items-center justify-center text-coral-500 mb-2">
-                          <i data-lucide="shopping-bag" aria-hidden="true" class="h-3.5 w-3.5"></i>
+                        <div class="flex-1 rounded-full bg-[#2F80ED] py-2 text-center text-[10.5px] font-extrabold tracking-wider text-white shadow-sm">
+                          SIMPAN
                         </div>
-                        <p class="text-[11px] font-extrabold text-[#242A38]">BELANJA HARIAN</p>
                       </div>
-                      <div class="rounded-2xl bg-[#F8F8FA] p-3 border border-slate-100">
-                        <div class="h-7 w-7 rounded-full bg-[#E0F9FA] flex items-center justify-center text-cyan-600 mb-2">
-                          <i data-lucide="utensils" aria-hidden="true" class="h-3.5 w-3.5"></i>
+                    </div>
+
+                    <!-- SCREEN 2: RIWAYAT & DONUT CHART -->
+                    <div data-mock-panel="chart" class="hidden space-y-3">
+                      <div class="flex items-center justify-between text-[10.5px] font-bold px-1">
+                        <span class="text-slate-400">‹</span>
+                        <span>Desember 2026</span>
+                        <span class="rounded-full border border-slate-200 px-2 py-0.5 text-[9px] font-semibold">Semua</span>
+                      </div>
+
+                      <!-- Crisp SVG Donut matching HaiBill Riwayat -->
+                      <div class="relative mx-auto h-36 w-36 flex items-center justify-center">
+                        <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
+                          <circle cx="60" cy="60" r="42" fill="none" stroke="#B39DDB" stroke-width="22" stroke-dasharray="168 264" />
+                          <circle cx="60" cy="60" r="42" fill="none" stroke="#4DD0E1" stroke-width="22" stroke-dasharray="96 264" stroke-dashoffset="-168" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                          <span class="text-[12px] font-extrabold font-mono text-[#242A38]">NT$ 4,280</span>
                         </div>
-                        <p class="text-[11px] font-bold text-slate-500">MAKAN & MINUM</p>
+                      </div>
+
+                      <!-- Legend -->
+                      <div class="grid grid-cols-2 gap-2 px-1 pt-1">
+                        <div class="border-l-2 border-[#B39DDB] pl-2">
+                          <p class="text-[10px] font-extrabold text-[#242A38]">Belanja Harian</p>
+                          <p class="text-[9px] text-slate-400 font-mono">64% · NT$ 2,740</p>
+                        </div>
+                        <div class="border-l-2 border-[#4DD0E1] pl-2">
+                          <p class="text-[10px] font-extrabold text-[#242A38]">Transport & MRT</p>
+                          <p class="text-[9px] text-slate-400 font-mono">36% · NT$ 1,540</p>
+                        </div>
+                      </div>
+
+                      <!-- Recent Rows -->
+                      <div class="space-y-1.5 pt-1">
+                        <div class="flex items-center justify-between rounded-xl bg-[#F8F8FA] px-2.5 py-2">
+                          <span class="text-[10.5px] font-bold">PX Mart</span>
+                          <span class="text-[10.5px] font-extrabold font-mono">NT$ 216</span>
+                        </div>
+                        <div class="flex items-center justify-between rounded-xl bg-[#F8F8FA] px-2.5 py-2">
+                          <span class="text-[10.5px] font-bold">7-ELEVEN</span>
+                          <span class="text-[10.5px] font-extrabold font-mono">NT$ 100</span>
+                        </div>
                       </div>
                     </div>
 
-                    <!-- Parsed Clean Items -->
-                    <div class="rounded-2xl bg-[#F8F8FA] p-3.5 space-y-2">
-                      <div class="flex items-center justify-between text-[11px]">
-                        <span class="font-bold text-slate-500">Rincian Bersih</span>
-                        <span class="rounded-full bg-coral-100 px-2 py-0.5 text-[10px] font-bold text-coral-600">0 noise</span>
-                      </div>
-                      <div class="flex items-center justify-between text-xs font-semibold pt-1 border-t border-slate-200/70">
-                        <span>悠遊卡加值 (Top-Up)</span>
-                        <span class="font-mono font-bold">NT$ 100</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- TAB 2: RINGKASAN BUDGET -->
-                  <div id="mock-panel-home" class="hidden space-y-4">
-                    <div class="rounded-2xl bg-[#232834] p-4 text-white">
-                      <p class="text-[11px] text-slate-400 font-medium">Pengeluaran Bulan Ini</p>
-                      <p class="text-2xl font-extrabold font-mono mt-0.5">NT$ 4,280</p>
-                      <div class="mt-3 h-2 w-full rounded-full bg-white/10 overflow-hidden">
-                        <div class="h-full w-[54%] rounded-full bg-coral-500"></div>
-                      </div>
-                      <div class="mt-2 flex justify-between text-[10px] text-slate-300">
-                        <span>54% dari target bulanan</span>
-                        <span class="text-emerald-400 font-bold">Aman</span>
-                      </div>
-                    </div>
-
-                    <div class="space-y-2.5">
-                      <div class="flex items-center justify-between rounded-2xl bg-[#F8F8FA] p-3">
+                    <!-- SCREEN 3: KATEGORI & TARGET BUDGET -->
+                    <div data-mock-panel="budget" class="hidden space-y-2.5">
+                      <div class="flex items-center justify-between rounded-2xl bg-[#F8F8FA] p-2.5">
                         <div class="flex items-center gap-2.5">
-                          <span class="h-8 w-8 rounded-full bg-[#FFEBE6] text-coral-500 flex items-center justify-center">
+                          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFEBE6] text-coral-500">
                             <i data-lucide="shopping-cart" aria-hidden="true" class="h-4 w-4"></i>
                           </span>
                           <div>
-                            <p class="text-xs font-bold">PX Mart</p>
-                            <p class="text-[10px] text-slate-400">Belanja Harian · Tunai</p>
+                            <p class="text-[10px] font-extrabold">BELANJA HARIAN · <span class="text-coral-500 font-mono">NT$ 1,850</span></p>
+                            <p class="text-[9px] text-slate-400">8 transaksi bulan ini</p>
                           </div>
                         </div>
-                        <span class="text-xs font-extrabold font-mono">NT$ 216</span>
                       </div>
 
-                      <div class="flex items-center justify-between rounded-2xl bg-[#F8F8FA] p-3">
+                      <div class="flex items-center justify-between rounded-2xl bg-[#F8F8FA] p-2.5">
                         <div class="flex items-center gap-2.5">
-                          <span class="h-8 w-8 rounded-full bg-[#E8F1FF] text-blue-500 flex items-center justify-center">
+                          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E0F9FA] text-cyan-600">
+                            <i data-lucide="utensils" aria-hidden="true" class="h-4 w-4"></i>
+                          </span>
+                          <div>
+                            <p class="text-[10px] font-extrabold">MAKAN & MINUM · <span class="text-coral-500 font-mono">NT$ 1,420</span></p>
+                            <p class="text-[9px] text-slate-400">12 transaksi bulan ini</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between rounded-2xl bg-[#F8F8FA] p-2.5">
+                        <div class="flex items-center gap-2.5">
+                          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#E8F1FF] text-blue-500">
                             <i data-lucide="train-front" aria-hidden="true" class="h-4 w-4"></i>
                           </span>
                           <div>
-                            <p class="text-xs font-bold">7-ELEVEN</p>
-                            <p class="text-[10px] text-slate-400">Transport & MRT · EasyCard</p>
+                            <p class="text-[10px] font-extrabold">TRANSPORT & MRT · <span class="text-coral-500 font-mono">NT$ 650</span></p>
+                            <p class="text-[9px] text-slate-400">5 transaksi bulan ini</p>
                           </div>
                         </div>
-                        <span class="text-xs font-extrabold font-mono">NT$ 100</span>
+                      </div>
+
+                      <div class="pt-1">
+                        <div class="mx-auto w-4/5 rounded-full bg-coral-500 py-2 text-center text-[10px] font-extrabold tracking-wider text-white shadow-coral-glow">
+                          KATEGORI BARU
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Bottom Capsule Action -->
-                  <div class="pt-4">
-                    <div class="w-full rounded-full bg-coral-500 py-2.5 text-center text-xs font-extrabold tracking-wider text-white">
-                      SIMPAN TRANSAKSI
+                  <!-- Signature HaiBill Floating Bottom Capsule Navigation Bar -->
+                  <div class="px-3.5 pt-2.5 pb-1.5">
+                    <div
+                      role="tablist"
+                      aria-label="Navigasi layar pratinjau HaiBill"
+                      class="flex items-center justify-around rounded-full bg-white px-3 py-1.5 shadow-lg"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-label="Kategori Budget"
+                        aria-selected="false"
+                        data-mock-tab="budget"
+                        class="flex flex-col items-center p-1 text-slate-400 hover:text-coral-500 transition-colors"
+                      >
+                        <i data-lucide="trophy" aria-hidden="true" class="h-4 w-4"></i>
+                        <span class="mock-dot mt-0.5 h-1 w-1 rounded-full bg-transparent"></span>
+                      </button>
+
+                      <!-- Center Coral + Scan Button -->
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-label="Hasil Scan Struk"
+                        aria-selected="true"
+                        data-mock-tab="scan"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-coral-500 text-white shadow-coral-glow transition-transform hover:scale-105"
+                      >
+                        <i data-lucide="plus" aria-hidden="true" class="h-4 w-4"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-label="Riwayat & Grafik"
+                        aria-selected="false"
+                        data-mock-tab="chart"
+                        class="flex flex-col items-center p-1 text-slate-400 hover:text-coral-500 transition-colors"
+                      >
+                        <i data-lucide="pie-chart" aria-hidden="true" class="h-4 w-4"></i>
+                        <span class="mock-dot mt-0.5 h-1 w-1 rounded-full bg-transparent"></span>
+                      </button>
+                    </div>
+
+                    <!-- Android Bottom Gesture Pill -->
+                    <div class="mt-2 flex justify-center">
+                      <span aria-hidden="true" class="h-1 w-24 rounded-full bg-white/35"></span>
                     </div>
                   </div>
                 </div>

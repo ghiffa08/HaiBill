@@ -18,6 +18,8 @@ import {
   PieChart,
   ChevronDown,
   ArrowUpRight,
+  Plus,
+  Trophy,
 } from 'lucide';
 
 /* global __APP_VERSION__ */
@@ -234,25 +236,47 @@ function initThemeToggle() {
 
 function initMockTabs() {
   const tabs = document.querySelectorAll('[data-mock-tab]');
-  const scanPanel = document.getElementById('mock-panel-scan');
-  const homePanel = document.getElementById('mock-panel-home');
+  const panels = document.querySelectorAll('[data-mock-panel]');
   const headerTitle = document.getElementById('mock-header-title');
-  if (!tabs.length || !scanPanel || !homePanel) return;
+  const headerSub = document.getElementById('mock-header-sub');
+  if (!tabs.length || !panels.length) return;
+
+  const meta = {
+    scan: { title: 'HASIL SCAN', sub: '25 Nov 2026 · Struk Taiwan' },
+    chart: { title: 'RIWAYAT', sub: 'Pengeluaran Desember 2026' },
+    budget: { title: 'KATEGORI', sub: 'Pengeluaran Desember 2026' },
+  };
 
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
       const target = tab.getAttribute('data-mock-tab');
-      const isScan = target === 'scan';
-      scanPanel.classList.toggle('hidden', !isScan);
-      homePanel.classList.toggle('hidden', isScan);
-      if (headerTitle) headerTitle.textContent = isScan ? 'HASIL SCAN' : 'RINGKASAN';
+      panels.forEach((p) => {
+        p.classList.toggle('hidden', p.getAttribute('data-mock-panel') !== target);
+      });
+      if (meta[target]) {
+        if (headerTitle) headerTitle.textContent = meta[target].title;
+        if (headerSub) headerSub.textContent = meta[target].sub;
+      }
 
       tabs.forEach((t) => {
         const active = t === tab;
+        const name = t.getAttribute('data-mock-tab');
         t.setAttribute('aria-selected', String(active));
-        t.className = active
-          ? 'rounded-full bg-white px-2.5 py-1 text-[#242A38] shadow-sm transition-all'
-          : 'rounded-full px-2.5 py-1 text-[#697184] transition-all';
+        if (name === 'scan') {
+          t.className = active
+            ? 'flex h-9 w-9 items-center justify-center rounded-full bg-coral-500 text-white shadow-coral-glow transition-transform scale-105'
+            : 'flex h-9 w-9 items-center justify-center rounded-full bg-coral-500/85 text-white transition-transform hover:scale-105';
+        } else {
+          t.className = active
+            ? 'flex flex-col items-center p-1 text-coral-500 transition-colors'
+            : 'flex flex-col items-center p-1 text-slate-400 hover:text-coral-500 transition-colors';
+          const dot = t.querySelector('.mock-dot');
+          if (dot) {
+            dot.className = active
+              ? 'mock-dot mt-0.5 h-1 w-1 rounded-full bg-coral-500'
+              : 'mock-dot mt-0.5 h-1 w-1 rounded-full bg-transparent';
+          }
+        }
       });
     });
   });
@@ -348,6 +372,8 @@ document.addEventListener('DOMContentLoaded', () => {
       PieChart,
       ChevronDown,
       ArrowUpRight,
+      Plus,
+      Trophy,
     },
   });
 
