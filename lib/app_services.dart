@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../ai/ai_model_manager.dart';
+import '../ai/smart_context_extractor.dart';
 import 'art/daily_art.dart';
 import 'data/database.dart';
 import 'data/photos.dart';
@@ -26,6 +28,8 @@ class AppServices extends InheritedWidget {
   final Updater updater;
   final DailyArt art;
   final IslandService island;
+  final AiModelManager? aiModelManager;
+  final SmartContextExtractor? smartExtractor;
 
   const AppServices({
     super.key,
@@ -38,6 +42,8 @@ class AppServices extends InheritedWidget {
     required this.updater,
     required this.art,
     required this.island,
+    this.aiModelManager,
+    this.smartExtractor,
     required super.child,
   });
 
@@ -67,8 +73,8 @@ const accentColors = <Color>[
   Color(0xFF55606A),
 ];
 
-/// Lingue dell'app; "system" segue il telefono.
-const appLanguages = ['system', 'it', 'en'];
+/// Bahasa aplikasi: Taiwan (zh), Indonesia (id), Inggris (en).
+const appLanguages = ['zh', 'id', 'en'];
 
 /// Tema chiaro/scuro, colore d'accento e lingua, salvati nelle impostazioni.
 class AppearanceSettings {
@@ -78,12 +84,21 @@ class AppearanceSettings {
   /// Un colore scelto col cerchio dei colori (ARGB); se c'è, vale al posto di [accent].
   final int? custom;
   final String language;
-  const AppearanceSettings({this.mode = ThemeMode.system, this.accent = 0, this.custom, this.language = 'system'});
+  const AppearanceSettings({this.mode = ThemeMode.light, this.accent = 0, this.custom, this.language = 'id'});
 
   Color get seed => custom != null ? Color(custom!) : accentColors[accent.clamp(0, accentColors.length - 1)];
 
-  /// null = lingua del telefono.
-  Locale? get locale => language == 'system' ? null : Locale(language);
+  Locale? get locale => switch (language) {
+        'zh' => const Locale('zh'),
+        'en' => const Locale('en'),
+        'id' => const Locale('id'),
+        _ => const Locale('id'),
+      };
+
+  static ThemeMode _parseMode(Object? raw) => switch (raw) {
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.light,
+      };
 
   static Future<AppearanceSettings> load(AppDatabase db) async {
     final mode = await db.setting('theme_mode');
@@ -91,10 +106,10 @@ class AppearanceSettings {
     final custom = int.tryParse(await db.setting('theme_custom') ?? '', radix: 16);
     final language = await db.setting('app_lang');
     return AppearanceSettings(
-      mode: ThemeMode.values.firstWhere((m) => m.name == mode, orElse: () => ThemeMode.system),
+      mode: _parseMode(mode),
       accent: accent,
       custom: custom,
-      language: appLanguages.contains(language) ? language! : 'system',
+      language: appLanguages.contains(language) ? language! : 'id',
     );
   }
 
@@ -109,10 +124,10 @@ class AppearanceSettings {
   Map<String, Object> toJson() => {'mode': mode.name, 'accent': accent, 'custom': ?custom, 'language': language};
 
   static AppearanceSettings fromJson(Map<String, dynamic> json) => AppearanceSettings(
-        mode: ThemeMode.values.firstWhere((m) => m.name == json['mode'], orElse: () => ThemeMode.system),
+        mode: _parseMode(json['mode']),
         accent: json['accent'] is int ? json['accent'] as int : 0,
         custom: json['custom'] is int ? json['custom'] as int : null,
-        language: appLanguages.contains(json['language']) ? json['language'] as String : 'system',
+        language: appLanguages.contains(json['language']) ? json['language'] as String : 'id',
       );
 
   /// Copia non cifrata di tema, colore e lingua, per la schermata di blocco

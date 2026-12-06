@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'ai/ai_model_manager.dart';
+import 'ai/smart_context_extractor.dart';
 import 'app_services.dart';
 import 'art/daily_art.dart';
 import 'data/backup.dart';
@@ -17,6 +19,7 @@ import 'security/app_lock.dart';
 import 'security/lock_screens.dart';
 import 'ui/home_shell.dart';
 import 'ui/scan_flow.dart';
+import 'ui/theme/app_theme.dart';
 import 'update/updater.dart';
 
 Future<void> main() async {
@@ -24,6 +27,8 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSizeBytes = imageCacheBytes;
   await initializeDateFormatting('it');
   await initializeDateFormatting('en');
+  await initializeDateFormatting('zh_TW');
+  await initializeDateFormatting('id_ID');
 
   final lock = AppLock();
   await lock.init();
@@ -35,8 +40,10 @@ Future<void> main() async {
   final appearance = ValueNotifier(await AppearanceSettings.loadCached());
   final art = DailyArt(db);
   final island = IslandService(db);
+  final aiModelManager = AiModelManager();
+  final smartExtractor = SmartContextExtractor(aiModelManager);
   Future<ReceiptScanner>? scanner;
-  Future<ReceiptScanner> loadScanner() => scanner ??= ReceiptScanner.load();
+  Future<ReceiptScanner> loadScanner() => scanner ??= ReceiptScanner.load(smartExtractor: smartExtractor);
   runApp(AppServices(
     db: db,
     month: ValueNotifier(monthOf(DateTime.now())),
@@ -47,46 +54,52 @@ Future<void> main() async {
     updater: Updater(),
     art: art,
     island: island,
+    aiModelManager: aiModelManager,
+    smartExtractor: smartExtractor,
     child: const ReceiptApp(),
   ));
-  _afterUnlock(db, photos, appearance, art, island);
+  var wasUnlocked = false;
+  lock.addListener(() {
+    if (lock.state == AppLockState.unlocked) {
+      wasUnlocked = true;
+    } else if (wasUnlocked && lock.state == AppLockState.locked) {
+      smartExtractor.dispose().ignore();
+      getTemporaryDirectory().then(deleteOldExports).catchError((_) {});
+    }
+  });
+  _afterUnlock(db, photos, appearance, island);
+  aiModelManager.checkAvailability().ignore();
   // Tornando all'app (magari in un mese nuovo) l'isola si ricalcola.
-  AppLifecycleListener(onResume: () => island.refresh().ignore());
+  AppLifecycleListener(
+    onResume: () => island.refresh().ignore(),
+  );
   // Carica e scalda i modelli OCR in sottofondo, dopo che la prima schermata
   // è comparsa: quando si scatta il primo scontrino sono già pronti.
   Future<void>.delayed(const Duration(seconds: 2), () => loadScanner().ignore());
 }
 
 /// Appena c'è la chiave dei dati (la prima await sul database aspetta lo
-/// sblocco): impostazioni vere, quadro del giorno, foto.
-Future<void> _afterUnlock(AppDatabase db, ReceiptPhotos photos, ValueNotifier<AppearanceSettings> appearance,
-    DailyArt art, IslandService island) async {
+/// sblocco): impostazioni vere, foto e pulizia cache.
+Future<void> _afterUnlock(
+    AppDatabase db, ReceiptPhotos photos, ValueNotifier<AppearanceSettings> appearance, IslandService island) async {
   final saved = await AppearanceSettings.load(db);
   appearance.value = saved;
   await saved.cache();
   try {
-    // Alla prima volta crea l'isola (col regalo) e copia i limiti: subito,
-    // prima del quadro del giorno che può aspettare la rete, così nessun
-    // limite cambiato nel frattempo passa per "quello del primo avvio".
     await island.init();
   } catch (_) {
     // Riprova quando si apre l'isola.
   }
-  await art.init();
   await _cleanOrphanReceipts(db, photos);
   try {
     final cache = await getTemporaryDirectory();
     await deleteOldExports(cache);
-    // Copie in chiaro lasciate da image_picker (anche dalla 0.3.4). Quelle
-    // recenti no: potrebbe essere la foto che recoverLostScan sta leggendo.
     await deletePickerCopies(cache, olderThan: const Duration(minutes: 10));
-    // E quella del backup importato, se l'import si è interrotto.
     await FilePicker.clearTemporaryFiles();
   } catch (_) {
     // Al prossimo avvio.
   }
   try {
-    // Dopo l'aggiornamento dalla 0.3.4: le foto ancora in chiaro.
     await photos.encryptLeftovers();
   } catch (_) {
     // Riprova al prossimo avvio; intanto le foto in chiaro si leggono lo stesso.
@@ -118,27 +131,22 @@ class ReceiptApp extends StatelessWidget {
     return ValueListenableBuilder(
       valueListenable: AppServices.of(context).appearance,
       builder: (context, appearance, _) {
-        ThemeData theme(Brightness b) {
-          final base = ThemeData(colorSchemeSeed: appearance.seed, brightness: b, useMaterial3: true);
-          return base.copyWith(
-            inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-            cardTheme: base.cardTheme.copyWith(margin: EdgeInsets.zero),
-          );
-        }
-
         return MaterialApp(
-          title: 'Receipt',
+          title: 'HaiBill',
           debugShowCheckedModeBanner: false,
-          theme: theme(Brightness.light),
-          darkTheme: theme(Brightness.dark),
+          theme: AppTheme.build(Brightness.light),
+          darkTheme: AppTheme.build(Brightness.dark),
           themeMode: appearance.mode,
           builder: (context, child) => LockGate(lock: AppServices.of(context).lock, child: child!),
           locale: appearance.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          // Con la lingua di sistema: italiano solo se il telefono è in
-          // italiano, altrimenti inglese.
-          localeResolutionCallback: (device, _) => device?.languageCode == 'it' ? const Locale('it') : const Locale('en'),
+          // Default ke Bahasa Indonesia; ikuti ZH/EN jika HP disetel ke bahasa tersebut.
+          localeResolutionCallback: (device, _) => switch (device?.languageCode) {
+            'zh' => const Locale('zh'),
+            'en' => const Locale('en'),
+            _ => const Locale('id'),
+          },
           home: const HomeShell(),
         );
       },

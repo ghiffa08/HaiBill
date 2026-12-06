@@ -48,6 +48,7 @@ class Expenses extends Table {
   /// Foto dello scontrino salvata nella cartella dell'app, se presente.
   TextColumn get receiptPath => text().nullable()();
   TextColumn get ocrText => text().nullable()();
+  TextColumn get itemsText => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -113,7 +114,7 @@ class AppDatabase extends _$AppDatabase {
   final DateTime Function() clock;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,10 +123,20 @@ class AppDatabase extends _$AppDatabase {
           await _seed();
         },
         onUpgrade: (m, from, to) async {
-          if (from < 2) await m.addColumn(categories, categories.monthlyLimitCents);
+          Future<bool> hasColumn(String table, String col) async {
+            final rows = await customSelect('PRAGMA table_info($table)').get();
+            return rows.any((r) => r.read<String>('name') == col);
+          }
+
+          if (from < 2 && !await hasColumn('categories', 'monthly_limit_cents')) {
+            await m.addColumn(categories, categories.monthlyLimitCents);
+          }
           if (from < 3) {
             await m.createTable(plantings);
             await m.createTable(limitSnapshots);
+          }
+          if (from < 4 && !await hasColumn('expenses', 'items_text')) {
+            await m.addColumn(expenses, expenses.itemsText);
           }
         },
         beforeOpen: (details) async {
@@ -233,7 +244,27 @@ class AppDatabase extends _$AppDatabase {
       innerJoin(accounts, accounts.id.equalsExp(expenses.accountId)),
     ])
       ..where(expenses.date.isBiggerOrEqualValue(from) & expenses.date.isSmallerThanValue(to))
-      ..orderBy([OrderingTerm.desc(expenses.date), OrderingTerm.desc(expenses.id)]);
+      ..orderBy([
+        OrderingTerm.desc(expenses.date),
+        OrderingTerm.desc(expenses.createdAt),
+        OrderingTerm.desc(expenses.id),
+      ]);
+    return q.watch().map((rows) => [
+          for (final r in rows) ExpenseView(r.readTable(expenses), r.readTable(categories), r.readTable(accounts)),
+        ]);
+  }
+
+  /// Menampilkan seluruh riwayat transaksi lintas bulan (terbaru di atas).
+  Stream<List<ExpenseView>> watchAllExpenses() {
+    final q = select(expenses).join([
+      innerJoin(categories, categories.id.equalsExp(expenses.categoryId)),
+      innerJoin(accounts, accounts.id.equalsExp(expenses.accountId)),
+    ])
+      ..orderBy([
+        OrderingTerm.desc(expenses.date),
+        OrderingTerm.desc(expenses.createdAt),
+        OrderingTerm.desc(expenses.id),
+      ]);
     return q.watch().map((rows) => [
           for (final r in rows) ExpenseView(r.readTable(expenses), r.readTable(categories), r.readTable(accounts)),
         ]);
@@ -241,17 +272,34 @@ class AppDatabase extends _$AppDatabase {
 
   Future<Expense?> expenseById(int id) => (select(expenses)..where((e) => e.id.equals(id))).getSingleOrNull();
 
-  Future<int> saveExpense(ExpensesCompanion e) async {
+  /// Selalu membuat baris transaksi BARU dengan ID auto-increment baru (tidak pernah menimpa transaksi lama).
+  Future<int> insertNewExpense(ExpensesCompanion e) {
     return transaction(() async {
-      final int id;
-      if (e.id.present) {
-        await (update(expenses)..where((t) => t.id.equals(e.id.value))).write(e);
-        id = e.id.value;
-      } else {
-        id = await into(expenses).insert(e);
-      }
+      return into(expenses).insert(
+        e.copyWith(
+          id: const Value.absent(),
+          createdAt: Value(DateTime.now()),
+        ),
+        mode: InsertMode.insert,
+      );
+    });
+  }
+
+  /// Memperbarui satu baris transaksi spesifik berdasarkan [id] saat mode Edit.
+  Future<int> updateExistingExpense(int id, ExpensesCompanion e) {
+    return transaction(() async {
+      await (update(expenses)..where((t) => t.id.equals(id))).write(
+        e.copyWith(id: const Value.absent()),
+      );
       return id;
     });
+  }
+
+  Future<int> saveExpense(ExpensesCompanion e) async {
+    if (e.id.present) {
+      return updateExistingExpense(e.id.value, e);
+    }
+    return insertNewExpense(e);
   }
 
   /// Speso in una categoria nel mese di [month], esclusa la spesa [exceptId].
@@ -276,7 +324,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Reinserisce una spesa appena eliminata (per "Annulla").
-  Future<void> restoreExpense(Expense e) => into(expenses).insert(e);
+  Future<void> restoreExpense(Expense e) => into(expenses).insert(e, mode: InsertMode.insertOrReplace);
 
   /// Ultimi esercenti usati, per il completamento automatico.
   Future<List<String>> recentMerchants({int limit = 200}) async {
@@ -425,25 +473,32 @@ const defaultCategories = [
       'supermercato,supermarket,market,alimentari,conad,coop,esselunga,lidl,eurospin,carrefour,despar,'
       'interspar,penny,aldi,md,todis,famila,pam,simply,tigre,crai,sigma,decò,iper,ipercoop,bennet,'
       'grocery,mart,minimarket,hypermarket,tesco,aeon,giant,mydin,lotus,99 speedmart,fresh,frutta,verdura,'
-      'macelleria,panificio,forno,salumeria,pescheria'),
+      'macelleria,panificio,forno,salumeria,pescheria,'
+      '全聯,全聯福利中心,px mart,家樂福,大潤發,rt-mart,好市多,costco,美廉社,simple mart,'
+      '7-eleven,統一超商,全家,familymart,萊爾富,hi-life,ok超商,ok mart,生鮮,蔬果,菜市場,超市,'
+      '印花貼紙,消費明細聯,營多,泡麵,拌麵,炒麵,青菜,鮮乳,牛奶,豬肉,雞肉,雞蛋,麵包,吐司,米,醬油,豆瓣,衛生紙'),
   DefaultCategory('Ristoranti e bar', 'restaurant', 0xFFE65100,
       'ristorante,trattoria,osteria,pizzeria,bar,caffè,caffe,cafe,café,pasticceria,gelateria,pub,birreria,'
       'paninoteca,rosticceria,kebab,sushi,mcdonald,burger king,kfc,starbucks,autogrill,restaurant,'
-      'restoran,bistro,coffee,kopitiam,food,makan,mamak,bakery,tavola calda,coperto'),
+      'restoran,bistro,coffee,kopitiam,food,makan,mamak,bakery,tavola calda,coperto,'
+      '便當,飯,麵,咖啡,茶,飲,手搖,早餐,餐廳,小吃,火鍋,拉麵,水餃,鍋貼,滷味,五十嵐,50嵐,清心,星巴克,麥當勞,摩斯,內用,外帶'),
   DefaultCategory('Trasporti', 'car', 0xFF1565C0,
       'carburante,benzina,gasolio,diesel,eni,agip,q8,esso,tamoil,shell,totalerg,erg,'
       'autostrada,autostrade,pedaggio,telepass,parcheggio,parking,trenitalia,italo,atac,gtt,'
-      'taxi,uber,bus,metro,biglietto,fuel,petrol,petronas,caltex,toll,grab'),
+      'taxi,uber,bus,metro,biglietto,fuel,petrol,petronas,caltex,toll,grab,'
+      '高鐵,台鐵,捷運,悠遊卡加值,中油,加油,停車,計程車,台亞'),
   DefaultCategory('Casa e bollette', 'home', 0xFF6A1B9A,
       'enel,hera,a2a,iren,acea,edison,gas,luce,acqua,bolletta,affitto,condominio,tim,vodafone,'
-      'windtre,iliad,fastweb,internet,ikea,leroy merlin,brico,ferramenta,hardware,electric,utility'),
+      'windtre,iliad,fastweb,internet,ikea,leroy merlin,brico,ferramenta,hardware,electric,utility,'
+      '台電,水費,電費,瓦斯,中華電信,房租'),
   DefaultCategory('Salute', 'health', 0xFFC62828,
       'farmacia,parafarmacia,pharmacy,ospedale,medico,dentista,ottica,ottico,analisi,ticket,'
-      'clinica,poliambulatorio,guardian,watsons,clinic'),
+      'clinica,poliambulatorio,guardian,watsons,clinic,'
+      '屈臣氏,康是美,cosmed,藥局,診所,醫院'),
   DefaultCategory('Shopping', 'bag', 0xFFAD1457,
       'abbigliamento,scarpe,calzature,zara,h&m,decathlon,mediaworld,unieuro,euronics,amazon,'
       'libreria,feltrinelli,mondadori,profumeria,sephora,douglas,stationery,book,fashion,shoes,'
-      'electronics,mall,store,boutique'),
+      'electronics,mall,store,boutique,誠品,大創,寶雅,poya,uniqlo,net'),
   DefaultCategory('Svago', 'movie', 0xFF00838F,
       'cinema,teatro,museo,concerto,palestra,gym,piscina,netflix,spotify,steam,playstation,'
       'giochi,lotto,tabacchi,viaggio,hotel,albergo,b&b,airbnb,booking'),

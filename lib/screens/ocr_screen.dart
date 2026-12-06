@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../app_services.dart';
 import '../ocr/rapid_ocr.dart';
 import '../ui/l10n.dart';
+import '../ui/scan_flow.dart';
 
 /// Prototipo: scatta o scegli uno scontrino e mostra cosa legge RapidOCR.
 class OcrScreen extends StatefulWidget {
@@ -24,10 +28,22 @@ class _OcrScreenState extends State<OcrScreen> {
   bool _busy = false;
   bool _showBoxes = true;
 
+  @override
+  void dispose() {
+    _engine.then((e) => e.close()).ignore();
+    super.dispose();
+  }
+
   Future<void> _pick(ImageSource source) async {
     final file = await AppServices.of(context).lock.whileAway(() => _picker.pickImage(source: source));
     if (file == null) return;
     final bytes = await file.readAsBytes();
+    try {
+      await deletePickerCopies(await getTemporaryDirectory());
+    } on FileSystemException {
+      // Coba lagi pada scan berikutnya.
+    }
+    if (!mounted) return;
     setState(() {
       _image = bytes;
       _result = null;
@@ -38,8 +54,8 @@ class _OcrScreenState extends State<OcrScreen> {
       final engine = await _engine;
       final result = await engine.recognize(bytes);
       if (mounted) setState(() => _result = result);
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Struk belum bisa dibaca. Coba foto yang lebih jelas.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

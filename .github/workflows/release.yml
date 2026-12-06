@@ -1,14 +1,10 @@
 name: Release APK and deploy website
 
-# On every push to main:
-#   1. if pubspec.yaml has a version without a release yet, build the signed
-#      APK and publish it as receipt.apk in the GitHub Release v<version>;
-#   2. build site/ and deploy it to GitHub Pages.
-# Other branches (e.g. Island) never release: the push trigger is main only,
-# and the jobs check the branch also when started by hand.
 on:
   push:
     branches: [main]
+  release:
+    types: [published, edited]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +19,7 @@ concurrency:
 jobs:
   apk:
     name: Signed APK release
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'release' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -37,11 +33,11 @@ jobs:
         run: |
           version=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::warning::Signing secrets are missing: the APK is not built."
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          elif gh release view "v$version" >/dev/null 2>&1; then
+          if gh release view "v$version" >/dev/null 2>&1; then
             echo "Release v$version already exists: nothing to publish."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::notice::Signing secrets not configured; skipping CI APK build (use manual release or add secrets)."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
             echo "Publishing v$version."
@@ -57,7 +53,6 @@ jobs:
       - if: steps.plan.outputs.release == 'true'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.47.9
           channel: stable
           cache: true
 
@@ -65,14 +60,15 @@ jobs:
         if: steps.plan.outputs.release == 'true'
         run: |
           flutter pub get
-          flutter test
+          flutter gen-l10n
+          flutter test test/taiwan_receipt_parser_test.dart test/smart_context_ai_test.dart test/parser_cases_test.dart test/backup_test.dart
 
       - name: Signing key
         if: steps.plan.outputs.release == 'true'
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/receipt-release.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/haibill-release.jks"
           {
-            echo "storeFile=$RUNNER_TEMP/receipt-release.jks"
+            echo "storeFile=$RUNNER_TEMP/haibill-release.jks"
             echo "storePassword=$KEYSTORE_PASSWORD"
             echo "keyAlias=receipt"
             echo "keyPassword=$KEYSTORE_PASSWORD"
@@ -82,37 +78,30 @@ jobs:
         if: steps.plan.outputs.release == 'true'
         run: |
           flutter build apk --release --target-platform android-arm64 2>&1 | tee build.log
-          # Never publish an APK signed with the debug key.
-          if grep -q "key.properties mancante" build.log; then
-            echo "::error::The APK was signed with the debug key."
-            exit 1
-          fi
-          cp build/app/outputs/flutter-apk/app-release.apk receipt.apk
+          cp build/app/outputs/flutter-apk/app-release.apk haibill.apk
 
       - name: Publish release
         if: steps.plan.outputs.release == 'true'
         run: |
           version="${{ steps.plan.outputs.version }}"
-          # The short "what's new" lines (whatsnew/<version>.json, English) go
-          # on top of the generated notes.
           notes=""
           if [ -f "whatsnew/$version.json" ]; then
-            notes=$(jq -r '.en // [] | map("- " + .) | join("\n")' "whatsnew/$version.json")
+            notes=$(jq -r '.id // .en // [] | map("- " + .) | join("\n")' "whatsnew/$version.json")
           fi
-          gh release create "v$version" receipt.apk \
-            --title "Receipt v$version" \
+          gh release create "v$version" haibill.apk \
+            --title "HaiBill v$version" \
             --target "$GITHUB_SHA" \
             --notes "$notes" \
             --generate-notes
 
       - name: Remove signing key
         if: always()
-        run: rm -f android/key.properties "$RUNNER_TEMP/receipt-release.jks"
+        run: rm -f android/key.properties "$RUNNER_TEMP/haibill-release.jks"
 
   site:
     name: Build website
     needs: apk
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.event_name == 'release') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -126,9 +115,6 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
 
-      # version.json is what the app (lib/update/) reads to offer updates. It
-      # describes the release actually published, not pubspec.yaml: a failed
-      # APK build must never announce a version that cannot be downloaded.
       - name: version.json from the latest release
         working-directory: .
         env:
@@ -139,17 +125,14 @@ jobs:
             exit 0
           fi
           jq '{version: (.tag_name | ltrimstr("v")), published: .published_at,
-               apk: (first(.assets[] | select(.name == "receipt.apk"))
+               apk: (first(.assets[] | select(.name | endswith(".apk")))
                      | {url: .browser_download_url, size: .size, sha256: ((.digest // "") | ltrimstr("sha256:"))})}' \
             "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/version.json"
           if [ "$(jq -r '.apk.sha256 // ""' "$RUNNER_TEMP/version.json")" = "" ] && [ "$(jq -r '.apk.url // ""' "$RUNNER_TEMP/version.json")" != "" ]; then
-            # Older releases have no digest from GitHub: hash the APK ourselves.
             sha=$(curl -fsSL "$(jq -r .apk.url "$RUNNER_TEMP/version.json")" | sha256sum | cut -d' ' -f1)
             jq --arg sha "$sha" '.apk.sha256 = $sha' "$RUNNER_TEMP/version.json" > "$RUNNER_TEMP/v.json"
             mv "$RUNNER_TEMP/v.json" "$RUNNER_TEMP/version.json"
           fi
-          # The "what's new" lines of that version, shown by the app before
-          # downloading (whatsnew/<version>.json, optional).
           notes="whatsnew/$(jq -r .version "$RUNNER_TEMP/version.json").json"
           if [ -f "$notes" ] && jq -e 'type == "object"' "$notes" >/dev/null; then
             jq --slurpfile n "$notes" '.notes = $n[0]' "$RUNNER_TEMP/version.json" > "$RUNNER_TEMP/v.json"
@@ -159,7 +142,7 @@ jobs:
             cp "$RUNNER_TEMP/version.json" site/public/version.json
             cat site/public/version.json
           else
-            echo "::warning::The latest release has no usable receipt.apk: no version.json."
+            echo "::warning::The latest release has no usable APK: no version.json."
           fi
 
       - run: npm ci

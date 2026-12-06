@@ -130,6 +130,7 @@ class DbPostProcess {
           }
         }
       }
+      if (rowMin.length < minSize) continue;
       final pts = <Point2>[];
       rowMin.forEach((y, x) {
         pts.add(Point2(x.toDouble(), y.toDouble()));

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -6,10 +7,13 @@ import 'package:path_provider/path_provider.dart';
 
 import '../security/vault.dart';
 
-/// Le foto degli scontrini, cifrate nella cartella documenti/receipts.
-///
-/// Tutto aspetta la chiave dei dati, cioè lo sblocco dell'app.
+/// Foto struk terenkripsi di folder `documents/receipts`.
+/// Setiap penyimpanan memakai timestamp mikrodetik + counter monotonik + suffix acak
+/// agar penyimpanan beruntun dari toko yang sama tidak pernah saling menimpa file.
 class ReceiptPhotos {
+  static int _seq = 0;
+  static final Random _rng = Random.secure();
+
   final Future<DataKey> _key;
   final Future<Directory> Function() _baseDir;
   ReceiptPhotos(this._key, {Future<Directory> Function()? baseDir})
@@ -20,16 +24,18 @@ class ReceiptPhotos {
 
   Future<Directory> directory() async => Directory(p.join((await _baseDir()).path, 'receipts'));
 
-  /// Salva una nuova foto e ne restituisce il percorso (da mettere nella spesa).
+  /// Menyimpan foto baru secara unik dan mengembalikan path absolutnya.
   Future<String> save(Uint8List jpeg) async {
     final dir = await directory();
     await dir.create(recursive: true);
-    final path = p.join(dir.path, 'scontrino_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final nonce = _rng.nextInt(0xFFFFFF).toRadixString(16).padLeft(6, '0');
+    final path = p.join(dir.path, 'scontrino_${stamp}_${_seq++}_$nonce.jpg');
     await (await cipher).writeFile(path, jpeg);
     return path;
   }
 
-  /// La foto in chiaro; null se non c'è o non si riesce a leggere.
+  /// Membaca & mendekripsi foto struk; mengembalikan null jika tidak ditemukan.
   Future<Uint8List?> read(String path) async {
     try {
       return await (await cipher).readFile(path);
@@ -38,7 +44,6 @@ class ReceiptPhotos {
     }
   }
 
-  /// Cifra le foto rimaste in chiaro (0.3.4 e prima). Si può interrompere:
-  /// riprende al prossimo avvio.
+  /// Mengenkripsi foto lama yang belum terenkripsi.
   Future<int> encryptLeftovers() async => (await cipher).encryptFolder(await directory());
 }

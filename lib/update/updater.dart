@@ -26,10 +26,12 @@ class UpdateException implements Exception {
 /// all'utente: un'app installata fuori dal Play Store non può aggiornarsi da
 /// sola in silenzio.
 class Updater {
-  /// Con --dart-define=UPDATE_MANIFEST=... si prova il flusso con un
-  /// version.json locale (vedi integration_test).
-  static final defaultManifest = Uri.parse(const String.fromEnvironment('UPDATE_MANIFEST',
-      defaultValue: 'https://emanuelegaliano.github.io/Receipt/version.json'));
+  static const _configuredManifest = String.fromEnvironment(
+    'UPDATE_MANIFEST',
+    defaultValue: 'https://ghiffa08.github.io/HaiBill/version.json',
+  );
+  static bool get hasConfiguredFeed => _configuredManifest.isNotEmpty;
+  static final defaultManifest = Uri.parse(_configuredManifest);
   static const _channel = MethodChannel('receipt/update');
 
   final Uri manifestUrl;

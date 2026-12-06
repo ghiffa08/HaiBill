@@ -3,6 +3,7 @@
 // Licensed under the Apache License 2.0 (see NOTICES).
 // Changed for Receipt: translated from Python to Dart and adapted to the app.
 
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -23,117 +24,154 @@ class OcrResult {
   String get text => lines.map((l) => l.text).join('\n');
 }
 
-/// RapidOCR (PP-OCRv4 det + cls + rec) on-device via ONNX Runtime.
+/// RapidOCR (PP-OCRv4/v5 det + cls + rec) on-device via ONNX Runtime.
 ///
-/// L'inferenza passa dal plugin; tutto il resto (decodifica, resize,
-/// post-processing, ritagli) gira in isolate separati per non bloccare la UI.
+/// Dilengkapi antrean eksklusif (`_withLock`) dan blok `try/finally` ketat pada
+/// seluruh handle native `OrtValue` serta `ui.Codec`/`ui.Image` agar bebas bocor memori.
 class RapidOcr {
   final OrtSession _det;
   final OrtSession _cls;
   final OrtSession _rec;
   final List<String> _chars;
+  Future<void> _serial = Future<void>.value();
+  bool _closed = false;
 
   RapidOcr._(this._det, this._cls, this._rec, this._chars);
 
   static Future<RapidOcr> load() async {
     final ort = OnnxRuntime();
-    // Senza arena: con l'arena ONNX Runtime tiene per sé il picco di ogni
-    // scansione (foto e righe hanno sempre dimensioni diverse) e il processo
-    // restava a ~1,5 GB dopo pochi scontrini.
-    final options = OrtSessionOptions(useArena: false);
+    final options = OrtSessionOptions(useArena: false, intraOpNumThreads: 4);
     final det = await ort.createSessionFromAsset('assets/models/det.onnx', options: options);
     final cls = await ort.createSessionFromAsset('assets/models/cls.onnx', options: options);
     final rec = await ort.createSessionFromAsset('assets/models/rec.onnx', options: options);
     final keys = await rootBundle.loadString('assets/models/keys.txt');
-    return RapidOcr._(det, cls, rec, ['blank', ...keys.split('\n'), ' ']);
+    final dict = keys.replaceAll('\r', '').replaceFirst(RegExp(r'\n$'), '').split('\n');
+    return RapidOcr._(det, cls, rec, ['blank', ...dict, ' ']);
   }
 
-  /// Prima inferenza "a vuoto" su tensori piccoli: ONNX Runtime alloca la
-  /// memoria e prepara i kernel alla prima esecuzione, che altrimenti
-  /// renderebbe lentissima la prima scansione vera.
-  Future<void> warmUp() async {
-    for (final (session, shape) in [
-      (_det, [1, 3, 96, 96]),
-      (_cls, [1, 3, 48, 192]),
-      (_rec, [1, 3, 48, 320]),
-    ]) {
-      final input = await OrtValue.fromList(Float32List(shape.reduce((a, b) => a * b)), shape);
-      final out = await session.run({'x': input});
-      await input.dispose();
-      for (final v in out.values) {
-        await v.dispose();
+  Future<T> _withLock<T>(Future<T> Function() action) {
+    final prev = _serial;
+    final gate = Completer<void>();
+    _serial = gate.future;
+    return prev.then((_) async {
+      try {
+        if (_closed) throw StateError('RapidOcr session is already closed.');
+        return await action();
+      } finally {
+        gate.complete();
       }
-    }
+    });
   }
 
-  Future<void> close() async {
-    await _det.close();
-    await _cls.close();
-    await _rec.close();
-  }
+  Future<void> warmUp() => _withLock(() async {
+        for (final (session, shape) in [
+          (_det, [1, 3, 96, 96]),
+          (_cls, [1, 3, 48, 192]),
+          (_rec, [1, 3, 48, 320]),
+        ]) {
+          OrtValue? input;
+          Map<String, OrtValue>? out;
+          try {
+            input = await OrtValue.fromList(Float32List(shape.reduce((a, b) => a * b)), shape);
+            out = await session.run({'x': input});
+          } finally {
+            await input?.dispose();
+            if (out != null) {
+              for (final v in out.values) {
+                await v.dispose();
+              }
+            }
+          }
+        }
+      });
 
-  Future<OcrResult> recognize(Uint8List imageBytes) async {
-    final timings = <String, int>{};
-    final sw = Stopwatch()..start();
-    void lap(String name) {
-      timings[name] = sw.elapsedMilliseconds;
-      sw.reset();
-    }
+  Future<void> close() => _withLock(() async {
+        _closed = true;
+        await _det.close();
+        await _cls.close();
+        await _rec.close();
+      });
 
-    // Decoder nativo (libjpeg-turbo via Skia, con orientamento EXIF): gli
-    // stessi pixel che PIL/OpenCV danno a RapidOCR in Python.
-    final codec = await ui.instantiateImageCodec(imageBytes);
-    final frame = (await codec.getNextFrame()).image;
-    final rgba = (await frame.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
-    final (w, h) = (frame.width, frame.height);
-    frame.dispose();
-    codec.dispose();
-    final detInput = await _prepareInIsolate(w, h, rgba);
-    lap('decodifica');
+  Future<OcrResult> recognize(Uint8List imageBytes) => _withLock(() async {
+        final timings = <String, int>{};
+        final sw = Stopwatch()..start();
+        void lap(String name) {
+          timings[name] = sw.elapsedMilliseconds;
+          sw.reset();
+        }
 
-    final pred = await _runFloat(_det, detInput.tensor);
-    lap('rilevamento');
+        ui.Codec? codec;
+        ui.Image? frame;
+        final Uint8List rgba;
+        final int w;
+        final int h;
+        try {
+          codec = await ui.instantiateImageCodec(imageBytes);
+          frame = (await codec.getNextFrame()).image;
+          final byteData = await frame.toByteData(format: ui.ImageByteFormat.rawRgba);
+          if (byteData == null) {
+            throw const FormatException('Gagal membaca piksel gambar untuk OCR.');
+          }
+          rgba = byteData.buffer.asUint8List();
+          w = frame.width;
+          h = frame.height;
+        } finally {
+          frame?.dispose();
+          codec?.dispose();
+        }
 
-    final (boxes, crops) = await _cropInIsolate(detInput, pred);
-    lap('ritagli');
-    if (boxes.isEmpty) return OcrResult(const [], timings, detInput.rawW, detInput.rawH);
+        final detInput = await _prepareInIsolate(w, h, rgba);
+        lap('decodifica');
 
-    for (final batch in OcrPipeline.batches(crops, OcrConfig.clsBatch)) {
-      final t = OcrPipeline.clsTensor(crops, batch);
-      final probs = await _runFloat(_cls, t);
-      OcrPipeline.applyCls(crops, batch, probs);
-    }
-    lap('orientamento');
+        final pred = await _runFloat(_det, detInput.tensor);
+        lap('rilevamento');
 
-    final texts = List<({String text, double score})>.filled(crops.length, (text: '', score: 0.0));
-    for (final batch in OcrPipeline.batches(crops, OcrConfig.recBatch)) {
-      final t = OcrPipeline.recTensor(crops, batch);
-      final input = await OrtValue.fromList(t.data, t.shape);
-      final out = await _rec.run({'x': input});
-      final idxValue = out['indices']!, scoreValue = out['scores']!;
-      final indices = (await idxValue.asFlattenedList()).cast<int>();
-      final scores = (await scoreValue.asFlattenedList()).map((e) => (e as num).toDouble()).toList();
-      final n = idxValue.shape[0], steps = idxValue.shape[1];
-      final decoded = OcrPipeline.ctcDecode(indices, scores, n, steps, _chars);
-      for (var k = 0; k < batch.length; k++) {
-        texts[batch[k]] = decoded[k];
-      }
-      await input.dispose();
-      for (final v in out.values) {
-        await v.dispose();
-      }
-    }
-    lap('riconoscimento');
+        final (boxes, crops) = await _cropInIsolate(detInput, pred);
+        lap('ritagli');
+        if (boxes.isEmpty) return OcrResult(const [], timings, detInput.rawW, detInput.rawH);
 
-    final lines = <OcrLine>[
-      for (var i = 0; i < boxes.length; i++)
-        if (texts[i].score >= OcrConfig.textScore)
-          OcrLine(OcrPipeline.toOriginal(detInput, boxes[i].points), texts[i].text, texts[i].score),
-    ];
-    return OcrResult(lines, timings, detInput.rawW, detInput.rawH);
-  }
+        for (final batch in OcrPipeline.batches(crops, OcrConfig.clsBatch)) {
+          final t = OcrPipeline.clsTensor(crops, batch);
+          final probs = await _runFloat(_cls, t);
+          OcrPipeline.applyCls(crops, batch, probs);
+        }
+        lap('orientamento');
 
-  // Funzioni statiche: la closure passata all'isolate cattura solo gli argomenti.
+        final texts = List<({String text, double score})>.filled(crops.length, (text: '', score: 0.0));
+        for (final batch in OcrPipeline.batches(crops, OcrConfig.recBatch)) {
+          final t = OcrPipeline.recTensor(crops, batch);
+          OrtValue? input;
+          Map<String, OrtValue>? out;
+          try {
+            input = await OrtValue.fromList(t.data, t.shape);
+            out = await _rec.run({'x': input});
+            final idxValue = out['indices']!, scoreValue = out['scores']!;
+            final indices = (await idxValue.asFlattenedList()).cast<int>();
+            final scores = (await scoreValue.asFlattenedList()).map((e) => (e as num).toDouble()).toList();
+            final n = idxValue.shape[0], steps = idxValue.shape[1];
+            final decoded = OcrPipeline.ctcDecode(indices, scores, n, steps, _chars);
+            for (var k = 0; k < batch.length; k++) {
+              texts[batch[k]] = decoded[k];
+            }
+          } finally {
+            await input?.dispose();
+            if (out != null) {
+              for (final v in out.values) {
+                await v.dispose();
+              }
+            }
+          }
+        }
+        lap('riconoscimento');
+
+        final lines = <OcrLine>[
+          for (var i = 0; i < boxes.length; i++)
+            if (texts[i].score >= OcrConfig.textScore)
+              OcrLine(OcrPipeline.toOriginal(detInput, boxes[i].points), texts[i].text, texts[i].score),
+        ];
+        return OcrResult(lines, timings, detInput.rawW, detInput.rawH);
+      });
+
   static Future<DetInput> _prepareInIsolate(int w, int h, Uint8List rgba) =>
       Isolate.run(() => OcrPipeline.prepareDetection(BgrImage.fromRgba(w, h, rgba)));
 
@@ -145,14 +183,21 @@ class RapidOcr {
 
   /// Esegue un modello con un solo input "x" e un solo output float.
   static Future<Float32List> _runFloat(OrtSession session, Tensor t) async {
-    final input = await OrtValue.fromList(t.data, t.shape);
-    final out = await session.run({'x': input});
-    final value = out.values.first;
-    final list = await value.asFlattenedList();
-    await input.dispose();
-    for (final v in out.values) {
-      await v.dispose();
+    OrtValue? input;
+    Map<String, OrtValue>? out;
+    try {
+      input = await OrtValue.fromList(t.data, t.shape);
+      out = await session.run({'x': input});
+      final value = out.values.first;
+      final list = await value.asFlattenedList();
+      return list is Float32List ? list : Float32List.fromList([for (final e in list) (e as num).toDouble()]);
+    } finally {
+      await input?.dispose();
+      if (out != null) {
+        for (final v in out.values) {
+          await v.dispose();
+        }
+      }
     }
-    return list is Float32List ? list : Float32List.fromList([for (final e in list) (e as num).toDouble()]);
   }
 }

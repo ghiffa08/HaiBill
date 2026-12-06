@@ -267,6 +267,15 @@ Future<void> restore(AppDatabase db, BackupPreview backup, {required String rece
         b.insertAll(db.limitSnapshots, snapshots);
       });
     });
+
+    // Bersihkan foto lama yang tidak ada di dalam backup yang baru dipulihkan
+    try {
+      await for (final existing in Directory(receiptsDir).list()) {
+        if (existing is File && !restored.contains(p.basename(existing.path))) {
+          await existing.delete();
+        }
+      }
+    } catch (_) {}
   } finally {
     await source.close();
   }

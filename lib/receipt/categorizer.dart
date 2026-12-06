@@ -7,16 +7,36 @@
 ///    nel nome dell'esercente (peso alto) e nel resto dello scontrino.
 library;
 
+import 'taiwan_merchants.dart';
+
 class CategoryKeywords {
   final int id;
   final List<String> keywords;
   const CategoryKeywords(this.id, this.keywords);
 
-  factory CategoryKeywords.parse(int id, String csv) => CategoryKeywords(
-        id,
-        [for (final k in csv.split(',')) if (k.trim().isNotEmpty) normalizeText(k)],
-      );
+  factory CategoryKeywords.parse(int id, String csv, {String extraCsv = ''}) {
+    final combined = extraCsv.isEmpty ? csv : '$csv,$extraCsv';
+    return CategoryKeywords(
+      id,
+      {for (final k in combined.split(',')) if (k.trim().isNotEmpty) normalizeText(k)}.toList(),
+    );
+  }
 }
+
+/// Kata kunci bawaan Taiwan untuk kategori default agar DB yang sudah ada tetap ikut ter-update.
+String builtinTaiwanKeywordsFor(String categoryName) => switch (categoryName) {
+      'Spesa' =>
+        '全聯,全聯福利中心,px mart,家樂福,大潤發,rt-mart,好市多,costco,美廉社,simple mart,'
+            '7-eleven,統一超商,全家,familymart,萊爾富,hi-life,ok超商,ok mart,生鮮,蔬果,菜市場,超市,'
+            '印花貼紙,消費明細聯,營多,泡麵,拌麵,炒麵,青菜,鮮乳,牛奶,豬肉,雞肉,雞蛋,麵包,吐司,米,醬油,豆瓣,衛生紙',
+      'Ristoranti e bar' =>
+        '便當,飯,麵,咖啡,茶,飲,手搖,早餐,餐廳,小吃,火鍋,拉麵,水餃,鍋貼,滷味,五十嵐,50嵐,清心,星巴克,麥當勞,摩斯,內用,外帶',
+      'Trasporti' => '高鐵,台鐵,捷運,悠遊卡加值,youbike,ubike,微笑單車,中油,加油,停車,計程車,台亞',
+      'Casa e bollette' => '台電,水費,電費,瓦斯,中華電信,房租',
+      'Salute' => '屈臣氏,康是美,cosmed,藥局,診所,醫院',
+      'Shopping' => '誠品,大創,寶雅,poya,uniqlo,net服飾,蝦皮,shopee,momo',
+      _ => '',
+    };
 
 enum SuggestionSource { learned, keyword, none }
 
@@ -27,12 +47,12 @@ class CategorySuggestion {
   const CategorySuggestion(this.categoryId, this.source, [this.matched]);
 }
 
-/// Maiuscolo, senza accenti né punteggiatura, spazi compattati.
+/// Maiuscolo, senza accenti né punteggiatura, spazi compattati (mantiene CJK).
 String normalizeText(String s) {
   var t = s.toUpperCase();
   const accents = {'À': 'A', 'Á': 'A', 'È': 'E', 'É': 'E', 'Ì': 'I', 'Í': 'I', 'Ò': 'O', 'Ó': 'O', 'Ù': 'U', 'Ú': 'U'};
   accents.forEach((k, v) => t = t.replaceAll(k, v));
-  t = t.replaceAll('&', ' AND ').replaceAll(RegExp(r"[^A-Z0-9']+"), ' ').replaceAll("'", '');
+  t = t.replaceAll('&', ' AND ').replaceAll(RegExp(r"[^A-Z0-9\u4E00-\u9FFF']+"), ' ').replaceAll("'", '');
   return t.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
@@ -50,11 +70,16 @@ String merchantKey(String merchant) {
   return t.length > 40 ? t.substring(0, 40).trim() : t;
 }
 
-/// Nome leggibile per l'esercente letto dallo scontrino: "OJC MARKETING SDN BHD"
-/// -> "Ojc Marketing Sdn Bhd". Restituisce '' se il parser non l'ha trovato.
+/// Nome leggibile per l'esercente letto dallo scontrino.
 String displayMerchant(String company) {
   final c = company.trim();
   if (c.isEmpty || c == 'UNKNOWN') return '';
+  final twAlias = matchTaiwanMerchantAlias(c);
+  if (twAlias != null) return twAlias;
+  // Jika mengandung karakter CJK, pertahankan apa adanya setelah membersihkan simbol pinggir.
+  if (RegExp(r'[\u4E00-\u9FFF]').hasMatch(c)) {
+    return c.replaceAll(RegExp(r'^[^\w\u4E00-\u9FFF]+|[^\w\u4E00-\u9FFF)]+$'), '').replaceAll(RegExp(r'\s+'), ' ');
+  }
   final cleaned = c.replaceAll(RegExp(r'^[^A-Za-z0-9À-ÿ]+|[^A-Za-z0-9À-ÿ.)]+$'), '').replaceAll(RegExp(r'\s+'), ' ');
   return cleaned
       .split(' ')
@@ -81,10 +106,12 @@ int _levenshtein(String a, String b) {
   return prev[b.length];
 }
 
-/// Parola intera; le parole chiave lunghe valgono anche come inizio di parola
-/// ("mcdonald" trova "MCDONALDS"), quelle corte no ("bar" non trova "BARCODE").
+/// Pencocokan kata; untuk keyword CJK menggunakan substring langsung karena tidak memakai spasi.
 bool _containsWord(String haystack, String keyword) {
   if (keyword.isEmpty) return false;
+  if (RegExp(r'[\u4E00-\u9FFF]').hasMatch(keyword)) {
+    return haystack.replaceAll(' ', '').contains(keyword.replaceAll(' ', ''));
+  }
   return keyword.length >= 5 ? ' $haystack'.contains(' $keyword') : ' $haystack '.contains(' $keyword ');
 }
 

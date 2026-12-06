@@ -20,6 +20,7 @@ String formatMegabytes(int bytes) => '${(bytes / (1024 * 1024)).round()} MB';
 /// La prima volta (anche dopo un aggiornamento da una versione che non lo
 /// chiedeva) domanda se usare internet per gli aggiornamenti.
 Future<void> askUpdateConsentOnStart(BuildContext context) async {
+  if (!Updater.hasConfiguredFeed) return;
   final services = AppServices.of(context);
   if (await services.db.setting('update_check') != null) return;
   // Dopo la password o lo sblocco, non dietro la schermata di blocco.
@@ -37,6 +38,7 @@ Future<void> checkForUpdatesOnStart(BuildContext context) async {
   final AppRelease? release;
   try {
     await updater.cleanup(await updater.currentVersion());
+    if (!Updater.hasConfiguredFeed) return;
     if (!await updateCheckEnabled(services.db)) return;
     release = await updater.check();
   } catch (_) {

@@ -1,17 +1,18 @@
 name: receipt_app
-description: "On-device receipt scanner and expense tracker for Android."
+description: "HaiBill — On-device AI receipt scanner & expense tracker for Android."
 publish_to: 'none'
-version: 0.4.1+9
+version: 1.0.0+10
 
 environment:
-  sdk: ^3.13.7
+  sdk: ^3.11.0
 
 dependencies:
   archive: ^4.6.0
+  camera: ^0.12.0+2
   crypto: ^3.0.8
   cryptography: ^2.9.0
   cryptography_flutter: ^2.3.4
-  drift: ^2.35.3
+  drift: ^2.34.0
   drift_flutter: ^0.3.1
   file_picker: ^13.3.1
   fl_chart: ^1.3.0
@@ -23,7 +24,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   image: ^4.12.0
   image_picker: ^1.2.4
-  intl: ^0.20.3
+  intl: ^0.20.2
   path: ^1.9.1
   path_provider: ^2.1.6
   share_plus: ^13.3.1
@@ -35,8 +36,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   integration_test:
     sdk: flutter
-  drift_dev: ^2.35.2
-  build_runner: ^2.17.1
+  drift_dev: ">=2.34.0 <2.34.6"
+  build_runner: ^2.4.0
 
 flutter:
   generate: true
@@ -45,7 +46,6 @@ flutter:
   assets:
     - assets/models/
     - assets/parser/
-    - assets/art/
 
 # Il database è cifrato (vedi lib/security/vault.dart): al posto di SQLite
 # normale si usa SQLite3MultipleCiphers, che accetta PRAGMA key.

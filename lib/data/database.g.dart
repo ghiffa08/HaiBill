@@ -964,6 +964,17 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _itemsTextMeta = const VerificationMeta(
+    'itemsText',
+  );
+  @override
+  late final GeneratedColumn<String> itemsText = GeneratedColumn<String>(
+    'items_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -987,6 +998,7 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     note,
     receiptPath,
     ocrText,
+    itemsText,
     createdAt,
   ];
   @override
@@ -1066,6 +1078,12 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
         ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta),
       );
     }
+    if (data.containsKey('items_text')) {
+      context.handle(
+        _itemsTextMeta,
+        itemsText.isAcceptableOrUnknown(data['items_text']!, _itemsTextMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1117,6 +1135,10 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
         DriftSqlType.string,
         data['${effectivePrefix}ocr_text'],
       ),
+      itemsText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}items_text'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1142,6 +1164,7 @@ class Expense extends DataClass implements Insertable<Expense> {
   /// Foto dello scontrino salvata nella cartella dell'app, se presente.
   final String? receiptPath;
   final String? ocrText;
+  final String? itemsText;
   final DateTime createdAt;
   const Expense({
     required this.id,
@@ -1153,6 +1176,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     required this.note,
     this.receiptPath,
     this.ocrText,
+    this.itemsText,
     required this.createdAt,
   });
   @override
@@ -1170,6 +1194,9 @@ class Expense extends DataClass implements Insertable<Expense> {
     }
     if (!nullToAbsent || ocrText != null) {
       map['ocr_text'] = Variable<String>(ocrText);
+    }
+    if (!nullToAbsent || itemsText != null) {
+      map['items_text'] = Variable<String>(itemsText);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1190,6 +1217,9 @@ class Expense extends DataClass implements Insertable<Expense> {
       ocrText: ocrText == null && nullToAbsent
           ? const Value.absent()
           : Value(ocrText),
+      itemsText: itemsText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(itemsText),
       createdAt: Value(createdAt),
     );
   }
@@ -1209,6 +1239,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       note: serializer.fromJson<String>(json['note']),
       receiptPath: serializer.fromJson<String?>(json['receiptPath']),
       ocrText: serializer.fromJson<String?>(json['ocrText']),
+      itemsText: serializer.fromJson<String?>(json['itemsText']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1225,6 +1256,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       'note': serializer.toJson<String>(note),
       'receiptPath': serializer.toJson<String?>(receiptPath),
       'ocrText': serializer.toJson<String?>(ocrText),
+      'itemsText': serializer.toJson<String?>(itemsText),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1239,6 +1271,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     String? note,
     Value<String?> receiptPath = const Value.absent(),
     Value<String?> ocrText = const Value.absent(),
+    Value<String?> itemsText = const Value.absent(),
     DateTime? createdAt,
   }) => Expense(
     id: id ?? this.id,
@@ -1250,6 +1283,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     note: note ?? this.note,
     receiptPath: receiptPath.present ? receiptPath.value : this.receiptPath,
     ocrText: ocrText.present ? ocrText.value : this.ocrText,
+    itemsText: itemsText.present ? itemsText.value : this.itemsText,
     createdAt: createdAt ?? this.createdAt,
   );
   Expense copyWithCompanion(ExpensesCompanion data) {
@@ -1269,6 +1303,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           ? data.receiptPath.value
           : this.receiptPath,
       ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      itemsText: data.itemsText.present ? data.itemsText.value : this.itemsText,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1285,6 +1320,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           ..write('note: $note, ')
           ..write('receiptPath: $receiptPath, ')
           ..write('ocrText: $ocrText, ')
+          ..write('itemsText: $itemsText, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1301,6 +1337,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     note,
     receiptPath,
     ocrText,
+    itemsText,
     createdAt,
   );
   @override
@@ -1316,6 +1353,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           other.note == this.note &&
           other.receiptPath == this.receiptPath &&
           other.ocrText == this.ocrText &&
+          other.itemsText == this.itemsText &&
           other.createdAt == this.createdAt);
 }
 
@@ -1329,6 +1367,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
   final Value<String> note;
   final Value<String?> receiptPath;
   final Value<String?> ocrText;
+  final Value<String?> itemsText;
   final Value<DateTime> createdAt;
   const ExpensesCompanion({
     this.id = const Value.absent(),
@@ -1340,6 +1379,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     this.note = const Value.absent(),
     this.receiptPath = const Value.absent(),
     this.ocrText = const Value.absent(),
+    this.itemsText = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   ExpensesCompanion.insert({
@@ -1352,6 +1392,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     this.note = const Value.absent(),
     this.receiptPath = const Value.absent(),
     this.ocrText = const Value.absent(),
+    this.itemsText = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : amountCents = Value(amountCents),
        date = Value(date),
@@ -1367,6 +1408,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     Expression<String>? note,
     Expression<String>? receiptPath,
     Expression<String>? ocrText,
+    Expression<String>? itemsText,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -1379,6 +1421,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       if (note != null) 'note': note,
       if (receiptPath != null) 'receipt_path': receiptPath,
       if (ocrText != null) 'ocr_text': ocrText,
+      if (itemsText != null) 'items_text': itemsText,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -1393,6 +1436,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     Value<String>? note,
     Value<String?>? receiptPath,
     Value<String?>? ocrText,
+    Value<String?>? itemsText,
     Value<DateTime>? createdAt,
   }) {
     return ExpensesCompanion(
@@ -1405,6 +1449,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       note: note ?? this.note,
       receiptPath: receiptPath ?? this.receiptPath,
       ocrText: ocrText ?? this.ocrText,
+      itemsText: itemsText ?? this.itemsText,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1439,6 +1484,9 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     if (ocrText.present) {
       map['ocr_text'] = Variable<String>(ocrText.value);
     }
+    if (itemsText.present) {
+      map['items_text'] = Variable<String>(itemsText.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1457,6 +1505,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
           ..write('note: $note, ')
           ..write('receiptPath: $receiptPath, ')
           ..write('ocrText: $ocrText, ')
+          ..write('itemsText: $itemsText, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2554,20 +2603,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
-  Value<int> id,
-  required String name,
-  required AccountKind kind,
-  Value<int> sortOrder,
-  Value<bool> archived,
-});
-typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
-  Value<int> id,
-  Value<String> name,
-  Value<AccountKind> kind,
-  Value<int> sortOrder,
-  Value<bool> archived,
-});
+typedef $$AccountsTableCreateCompanionBuilder =
+    AccountsCompanion Function({
+      Value<int> id,
+      required String name,
+      required AccountKind kind,
+      Value<int> sortOrder,
+      Value<bool> archived,
+    });
+typedef $$AccountsTableUpdateCompanionBuilder =
+    AccountsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<AccountKind> kind,
+      Value<int> sortOrder,
+      Value<bool> archived,
+    });
 
 final class $$AccountsTableReferences
     extends BaseReferences<_$AppDatabase, $AccountsTable, Account> {
@@ -2796,7 +2847,7 @@ class $$AccountsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$AccountsTable, Account>(table),
+                  e.readTable(table),
                   $$AccountsTableReferences(db, table, e),
                 ),
               )
@@ -2809,19 +2860,14 @@ class $$AccountsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (expensesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Account,
-                      $AccountsTable,
-                      Expense,
-                      $ExpensesTable
-                    >(
+                    await $_getPrefetchedData<Account, $AccountsTable, Expense>(
                       currentTable: table,
                       referencedTable: $$AccountsTableReferences
                           ._expensesRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$AccountsTableReferences(db, table, p0).expensesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'account_id',
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.accountId == item.id),
                       typedResults: items,
                     ),
                 ];
@@ -2846,26 +2892,28 @@ typedef $$AccountsTableProcessedTableManager =
       Account,
       PrefetchHooks Function({bool expensesRefs})
     >;
-typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
-  Value<int> id,
-  required String name,
-  required String icon,
-  required int color,
-  Value<String> keywords,
-  Value<int> sortOrder,
-  Value<bool> archived,
-  Value<int?> monthlyLimitCents,
-});
-typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
-  Value<int> id,
-  Value<String> name,
-  Value<String> icon,
-  Value<int> color,
-  Value<String> keywords,
-  Value<int> sortOrder,
-  Value<bool> archived,
-  Value<int?> monthlyLimitCents,
-});
+typedef $$CategoriesTableCreateCompanionBuilder =
+    CategoriesCompanion Function({
+      Value<int> id,
+      required String name,
+      required String icon,
+      required int color,
+      Value<String> keywords,
+      Value<int> sortOrder,
+      Value<bool> archived,
+      Value<int?> monthlyLimitCents,
+    });
+typedef $$CategoriesTableUpdateCompanionBuilder =
+    CategoriesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String> icon,
+      Value<int> color,
+      Value<String> keywords,
+      Value<int> sortOrder,
+      Value<bool> archived,
+      Value<int?> monthlyLimitCents,
+    });
 
 final class $$CategoriesTableReferences
     extends BaseReferences<_$AppDatabase, $CategoriesTable, Category> {
@@ -3214,7 +3262,7 @@ class $$CategoriesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$CategoriesTable, Category>(table),
+                  e.readTable(table),
                   $$CategoriesTableReferences(db, table, e),
                 ),
               )
@@ -3231,11 +3279,10 @@ class $$CategoriesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (expensesRefs)
-                        await $_getPrefetchedDataByColumns<
+                        await $_getPrefetchedData<
                           Category,
                           $CategoriesTable,
-                          Expense,
-                          $ExpensesTable
+                          Expense
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -3246,16 +3293,17 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).expensesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'category_id',
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.categoryId == item.id,
+                              ),
                           typedResults: items,
                         ),
                       if (merchantRulesRefs)
-                        await $_getPrefetchedDataByColumns<
+                        await $_getPrefetchedData<
                           Category,
                           $CategoriesTable,
-                          MerchantRule,
-                          $MerchantRulesTable
+                          MerchantRule
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -3266,8 +3314,10 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).merchantRulesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'category_id',
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.categoryId == item.id,
+                              ),
                           typedResults: items,
                         ),
                     ];
@@ -3292,30 +3342,34 @@ typedef $$CategoriesTableProcessedTableManager =
       Category,
       PrefetchHooks Function({bool expensesRefs, bool merchantRulesRefs})
     >;
-typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
-  Value<int> id,
-  required int amountCents,
-  required DateTime date,
-  Value<String> merchant,
-  required int categoryId,
-  required int accountId,
-  Value<String> note,
-  Value<String?> receiptPath,
-  Value<String?> ocrText,
-  Value<DateTime> createdAt,
-});
-typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
-  Value<int> id,
-  Value<int> amountCents,
-  Value<DateTime> date,
-  Value<String> merchant,
-  Value<int> categoryId,
-  Value<int> accountId,
-  Value<String> note,
-  Value<String?> receiptPath,
-  Value<String?> ocrText,
-  Value<DateTime> createdAt,
-});
+typedef $$ExpensesTableCreateCompanionBuilder =
+    ExpensesCompanion Function({
+      Value<int> id,
+      required int amountCents,
+      required DateTime date,
+      Value<String> merchant,
+      required int categoryId,
+      required int accountId,
+      Value<String> note,
+      Value<String?> receiptPath,
+      Value<String?> ocrText,
+      Value<String?> itemsText,
+      Value<DateTime> createdAt,
+    });
+typedef $$ExpensesTableUpdateCompanionBuilder =
+    ExpensesCompanion Function({
+      Value<int> id,
+      Value<int> amountCents,
+      Value<DateTime> date,
+      Value<String> merchant,
+      Value<int> categoryId,
+      Value<int> accountId,
+      Value<String> note,
+      Value<String?> receiptPath,
+      Value<String?> ocrText,
+      Value<String?> itemsText,
+      Value<DateTime> createdAt,
+    });
 
 final class $$ExpensesTableReferences
     extends BaseReferences<_$AppDatabase, $ExpensesTable, Expense> {
@@ -3397,6 +3451,11 @@ class $$ExpensesTableFilterComposer
 
   ColumnFilters<String> get ocrText => $composableBuilder(
     column: $table.ocrText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemsText => $composableBuilder(
+    column: $table.itemsText,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3496,6 +3555,11 @@ class $$ExpensesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get itemsText => $composableBuilder(
+    column: $table.itemsText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3581,6 +3645,9 @@ class $$ExpensesTableAnnotationComposer
 
   GeneratedColumn<String> get ocrText =>
       $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumn<String> get itemsText =>
+      $composableBuilder(column: $table.itemsText, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3669,6 +3736,7 @@ class $$ExpensesTableTableManager
                 Value<String> note = const Value.absent(),
                 Value<String?> receiptPath = const Value.absent(),
                 Value<String?> ocrText = const Value.absent(),
+                Value<String?> itemsText = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ExpensesCompanion(
                 id: id,
@@ -3680,6 +3748,7 @@ class $$ExpensesTableTableManager
                 note: note,
                 receiptPath: receiptPath,
                 ocrText: ocrText,
+                itemsText: itemsText,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -3693,6 +3762,7 @@ class $$ExpensesTableTableManager
                 Value<String> note = const Value.absent(),
                 Value<String?> receiptPath = const Value.absent(),
                 Value<String?> ocrText = const Value.absent(),
+                Value<String?> itemsText = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ExpensesCompanion.insert(
                 id: id,
@@ -3704,12 +3774,13 @@ class $$ExpensesTableTableManager
                 note: note,
                 receiptPath: receiptPath,
                 ocrText: ocrText,
+                itemsText: itemsText,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ExpensesTable, Expense>(table),
+                  e.readTable(table),
                   $$ExpensesTableReferences(db, table, e),
                 ),
               )
@@ -3735,26 +3806,30 @@ class $$ExpensesTableTableManager
                     >
                   >(state) {
                     if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$ExpensesTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$ExpensesTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.categoryId,
+                                referencedTable: $$ExpensesTableReferences
+                                    ._categoryIdTable(db),
+                                referencedColumn: $$ExpensesTableReferences
+                                    ._categoryIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
                     if (accountId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.accountId,
-                        referencedTable: $$ExpensesTableReferences
-                            ._accountIdTable(db),
-                        referencedColumn: $$ExpensesTableReferences
-                            ._accountIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.accountId,
+                                referencedTable: $$ExpensesTableReferences
+                                    ._accountIdTable(db),
+                                referencedColumn: $$ExpensesTableReferences
+                                    ._accountIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -4022,7 +4097,7 @@ class $$MerchantRulesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$MerchantRulesTable, MerchantRule>(table),
+                  e.readTable(table),
                   $$MerchantRulesTableReferences(db, table, e),
                 ),
               )
@@ -4048,15 +4123,17 @@ class $$MerchantRulesTableTableManager
                     >
                   >(state) {
                     if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$MerchantRulesTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$MerchantRulesTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.categoryId,
+                                referencedTable: $$MerchantRulesTableReferences
+                                    ._categoryIdTable(db),
+                                referencedColumn: $$MerchantRulesTableReferences
+                                    ._categoryIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -4084,16 +4161,18 @@ typedef $$MerchantRulesTableProcessedTableManager =
       MerchantRule,
       PrefetchHooks Function({bool categoryId})
     >;
-typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
-  required String key,
-  required String value,
-  Value<int> rowid,
-});
-typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
-  Value<String> key,
-  Value<String> value,
-  Value<int> rowid,
-});
+typedef $$SettingsTableCreateCompanionBuilder =
+    SettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$SettingsTableUpdateCompanionBuilder =
+    SettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
 
 class $$SettingsTableFilterComposer
     extends Composer<_$AppDatabase, $SettingsTable> {
@@ -4177,27 +4256,24 @@ class $$SettingsTableTableManager
               $$SettingsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SettingsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> key = const Value.absent(),
-            Value<String> value = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) => SettingsCompanion(key: key, value: value, rowid: rowid),
-          createCompanionCallback: ({
-            required String key,
-            required String value,
-            Value<int> rowid = const Value.absent(),
-          }) => SettingsCompanion.insert(key: key, value: value, rowid: rowid),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SettingsTable, Setting>(table),
-                  BaseReferences<_$AppDatabase, $SettingsTable, Setting>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4218,20 +4294,22 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
-typedef $$PlantingsTableCreateCompanionBuilder = PlantingsCompanion Function({
-  Value<int> month,
-  required String plant,
-  required int slot,
-  Value<bool> gift,
-  Value<DateTime> plantedAt,
-});
-typedef $$PlantingsTableUpdateCompanionBuilder = PlantingsCompanion Function({
-  Value<int> month,
-  Value<String> plant,
-  Value<int> slot,
-  Value<bool> gift,
-  Value<DateTime> plantedAt,
-});
+typedef $$PlantingsTableCreateCompanionBuilder =
+    PlantingsCompanion Function({
+      Value<int> month,
+      required String plant,
+      required int slot,
+      Value<bool> gift,
+      Value<DateTime> plantedAt,
+    });
+typedef $$PlantingsTableUpdateCompanionBuilder =
+    PlantingsCompanion Function({
+      Value<int> month,
+      Value<String> plant,
+      Value<int> slot,
+      Value<bool> gift,
+      Value<DateTime> plantedAt,
+    });
 
 class $$PlantingsTableFilterComposer
     extends Composer<_$AppDatabase, $PlantingsTable> {
@@ -4383,16 +4461,7 @@ class $$PlantingsTableTableManager
                 plantedAt: plantedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$PlantingsTable, Planting>(table),
-                  BaseReferences<_$AppDatabase, $PlantingsTable, Planting>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4508,25 +4577,19 @@ class $$LimitSnapshotsTableTableManager
               $$LimitSnapshotsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$LimitSnapshotsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> month = const Value.absent(),
-            Value<String> limits = const Value.absent(),
-          }) => LimitSnapshotsCompanion(month: month, limits: limits),
-          createCompanionCallback: ({
-            Value<int> month = const Value.absent(),
-            required String limits,
-          }) => LimitSnapshotsCompanion.insert(month: month, limits: limits),
+          updateCompanionCallback:
+              ({
+                Value<int> month = const Value.absent(),
+                Value<String> limits = const Value.absent(),
+              }) => LimitSnapshotsCompanion(month: month, limits: limits),
+          createCompanionCallback:
+              ({
+                Value<int> month = const Value.absent(),
+                required String limits,
+              }) =>
+                  LimitSnapshotsCompanion.insert(month: month, limits: limits),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$LimitSnapshotsTable, LimitSnapshot>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $LimitSnapshotsTable,
-                    LimitSnapshot
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),

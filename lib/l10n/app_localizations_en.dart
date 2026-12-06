@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -426,6 +425,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSystem => 'System';
 
   @override
+  String get languageIndonesian => 'Indonesia';
+
+  @override
   String get languageItalian => 'Italiano';
 
   @override
@@ -509,6 +511,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes the words the reader looks for to find the total and date';
 
   @override
+  String get receiptLangChineseTw => 'Taiwan (zh-TW)';
+
+  @override
   String get receiptLangItalian => 'Italian';
 
   @override
@@ -557,7 +562,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Database and photos in a .zip file to save wherever you like, e.g. on Drive. The file is not encrypted: your password is needed to create it.';
 
   @override
-  String get exportShareTitle => 'Export Receipt data';
+  String get exportShareTitle => 'Export HaiBill data';
 
   @override
   String exportFailed(String error) {
@@ -651,14 +656,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupNotZip => 'The file is not a valid zip.';
 
   @override
-  String get backupNotReceipt => 'This zip is not a Receipt backup.';
+  String get backupNotReceipt => 'This zip is not a HaiBill backup.';
 
   @override
   String get backupDamaged => 'The backup is damaged (unreadable manifest).';
 
   @override
   String get backupNewer =>
-      'The backup comes from a newer version of the app: update Receipt and try again.';
+      'The backup comes from a newer version of the app: update HaiBill and try again.';
 
   @override
   String get autoBackup => 'Encrypted automatic backup';
@@ -690,7 +695,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useBiometricMessage =>
-      'You can open Receipt with your fingerprint instead of typing the password every time. The password stays valid and you can always use it.';
+      'You can open HaiBill with your fingerprint instead of typing the password every time. The password stays valid and you can always use it.';
 
   @override
   String get useBiometric => 'Use fingerprint';
@@ -703,7 +708,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupMessage =>
-      'Choose a password to open Receipt: your expenses and photos are encrypted with it. There\'s no way to recover it: remember it or save it in your password manager.';
+      'Choose a password to open HaiBill: your expenses and photos are encrypted with it. There\'s no way to recover it: remember it or save it in your password manager.';
 
   @override
   String get password => 'Password';
@@ -718,7 +723,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wrongPassword => 'Wrong password';
 
   @override
-  String get lockedTitle => 'Receipt is locked';
+  String get lockedTitle => 'HaiBill is locked';
 
   @override
   String get lockedMessage => 'Enter your password to continue.';
@@ -732,11 +737,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlock => 'Unlock';
 
   @override
-  String get biometricPromptUnlock => 'Unlock Receipt';
+  String get biometricPromptUnlock => 'Unlock HaiBill';
 
   @override
   String get biometricPromptConfirm =>
-      'Confirm your fingerprint to unlock Receipt';
+      'Confirm your fingerprint to unlock HaiBill';
 
   @override
   String get biometricUsePassword => 'Use password';
@@ -776,7 +781,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String updateAvailable(String version, String size) {
-    return 'Receipt $version is available ($size)';
+    return 'HaiBill $version is available ($size)';
   }
 
   @override
@@ -800,7 +805,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updatePermission =>
-      'To install the update, Android asks you to allow Receipt to install apps. You only need to do this once.';
+      'To install the update, Android asks you to allow HaiBill to install apps. You only need to do this once.';
 
   @override
   String get updateAllow => 'Allow';
@@ -965,7 +970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupNotReceiptDetail(String file, String missing, String found) {
-    return '“$file” is not a Receipt backup: $missing not found. The zip contains: $found.';
+    return '“$file” is not a HaiBill backup: $missing not found. The zip contains: $found.';
   }
 
   @override

@@ -7,7 +7,7 @@ import 'package:receipt_app/receipt/receipt_parser.dart';
 /// Scontrini veri che hanno dato problemi, ridotti al testo letto dall'OCR
 /// e a una posizione approssimata delle righe.
 void main() {
-  final parser = Spatial2DParser(LangConfig.fromJson(jsonDecode(File('assets/parser/it.json').readAsStringSync())));
+  final parser = Spatial2DParser(LangConfig.fromJson(jsonDecode(File('assets/parser/id.json').readAsStringSync())));
 
   List<OcrBox> boxes(List<(String, int, int)> rows) =>
       [for (final (t, x, y) in rows) OcrBox(t, [x, y, x + t.length * 18, y + 30], 0.9)];

@@ -80,13 +80,17 @@ class MainActivity : FlutterFragmentActivity() {
                     if (path == null) {
                         result.error("INVALID_ARG", "path mancante", null)
                     } else {
-                        val uri = FileProvider.getUriForFile(this, "$packageName.updates", File(path))
-                        startActivity(
-                            Intent(Intent.ACTION_VIEW)
-                                .setDataAndType(uri, "application/vnd.android.package-archive")
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                        result.success(null)
+                        try {
+                            val uri = FileProvider.getUriForFile(this, "$packageName.updates", File(path))
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                            result.success(null)
+                        } catch (e: Exception) {
+                            result.error("INSTALL_ERROR", e.message, null)
+                        }
                     }
                 }
                 else -> result.notImplemented()
@@ -194,7 +198,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
         })
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Receipt")
+            .setTitle("HaiBill")
             .setSubtitle(call.argument<String>("reason") ?: "")
             .setNegativeButtonText(call.argument<String>("cancel") ?: "")
             .setAllowedAuthenticators(BIOMETRIC_STRONG)

@@ -39,6 +39,13 @@
   "scanWarnNoTotal": "Total not found: enter it manually.",
   "scanWarnNoMerchant": "Shop not found.",
   "expenseDeleted": "Expense deleted: {amount}",
+  "@expenseDeleted": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "searchHint": "Search shop, note, category",
   "noTransactionsTitle": "No transactions",
   "noTransactionsMessage": "Expenses you add will appear here, grouped by day.",
@@ -48,6 +55,14 @@
   "expenseUpdated": "Expense updated",
   "expenseSaved": "Expense saved",
   "expenseSavedIn": "Expense saved in {month}",
+  "@expenseSavedIn": {
+    "placeholders": {
+      "month": {
+        "type": "DateTime",
+        "format": "yMMMM"
+      }
+    }
+  },
   "deleteExpenseTitle": "Delete this expense?",
   "deleteExpenseMessage": "The expense and the receipt photo will be deleted.",
   "editExpense": "Edit expense",
@@ -63,14 +78,85 @@
   "noteOptional": "Note (optional)",
   "suggestedLearned": "Suggested: you used it before for this shop",
   "suggestedKeyword": "Suggested by the word \"{word}\"",
+  "@suggestedKeyword": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
   "suggestedKeywordReceipt": "Suggested by the word \"{word}\" on the receipt",
+  "@suggestedKeywordReceipt": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
   "receiptText": "Text read from the receipt",
   "budgetNear": "{category}: {percent}% of the limit used, {left} left",
+  "@budgetNear": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
   "budgetExhausted": "{category}: monthly limit used up",
+  "@budgetExhausted": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "budgetOver": "{category}: {over} over the limit",
+  "@budgetOver": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      }
+    }
+  },
   "budgetReachedTitle": "{category} limit reached",
+  "@budgetReachedTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "budgetReachedExact": "This month you spent exactly your limit of {limit}.",
+  "@budgetReachedExact": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "budgetReachedOver": "This month you spent {spent} against a limit of {limit}: {over} over.",
+  "@budgetReachedOver": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      }
+    }
+  },
   "gotIt": "Got it",
   "summaryTitle": "Monthly summary",
   "settings": "Settings",
@@ -78,27 +164,130 @@
   "noSpendingMessage": "Tap \"Add\" to photograph a receipt or enter an expense manually.",
   "spentThisMonth": "Spent this month",
   "sameAsMonth": "Same as {month}",
+  "@sameAsMonth": {
+    "placeholders": {
+      "prep": {
+        "type": "String"
+      },
+      "month": {
+        "type": "DateTime",
+        "format": "MMMM"
+      }
+    }
+  },
   "percentVsMonth": "{change}% vs {month}",
+  "@percentVsMonth": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "prep": {
+        "type": "String"
+      },
+      "month": {
+        "type": "DateTime",
+        "format": "MMMM"
+      }
+    }
+  },
   "amountVsMonth": "{change} vs {month}",
+  "@amountVsMonth": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "prep": {
+        "type": "String"
+      },
+      "month": {
+        "type": "DateTime",
+        "format": "MMMM"
+      }
+    }
+  },
   "nothingInMonth": "Nothing in {month}",
+  "@nothingInMonth": {
+    "placeholders": {
+      "prep": {
+        "type": "String"
+      },
+      "month": {
+        "type": "DateTime",
+        "format": "MMMM"
+      }
+    }
+  },
   "last6Months": "Last 6 months",
   "byCategory": "By category",
   "legendLimit": "limit",
   "remaining": "{amount} left",
+  "@remaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "limitExhausted": "Limit used up",
   "overBy": "Over by {amount}",
+  "@overBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "recentTransactions": "Recent transactions",
   "seeAll": "See all",
   "newCategory": "New category",
   "editCategory": "Edit category",
   "categoriesIntro": "Totals for {month}. Tap a category to change its name, icon, colour or the words used to recognise it on receipts.",
+  "@categoriesIntro": {
+    "placeholders": {
+      "month": {
+        "type": "DateTime",
+        "format": "yMMMM"
+      }
+    }
+  },
   "expenseCount": "{count, plural, =0{No expenses} =1{1 expense} other{{count} expenses}}",
+  "@expenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "monthlyLimitPerMonth": "Limit {amount} per month",
+  "@monthlyLimitPerMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "limitInvalid": "Enter an amount, e.g. 100",
   "onlyCategory": "It's the only category: create another one before deleting it",
   "deleteCategoryTitle": "Delete {name}?",
+  "@deleteCategoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "categoryEmpty": "There are no expenses in this category.",
   "moveExpensesTo": "{count, plural, =1{{name} has 1 expense. Move it to:} other{{name} has {count} expenses. Move them to:}}",
+  "@moveExpensesTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "moveAndDelete": "Move and delete",
   "monthlyLimitLabel": "Monthly limit (optional)",
   "monthlyLimitHelper": "You'll be warned at 80% and when you reach it. Leave empty for no limit.",
@@ -112,6 +301,7 @@
   "themeDark": "Dark",
   "appLanguage": "App language",
   "languageSystem": "System",
+  "languageIndonesian": "Indonesia",
   "languageItalian": "Italiano",
   "languageEnglish": "English",
   "accentGreen": "Green",
@@ -139,6 +329,7 @@
   "sectionReceipts": "Receipts",
   "receiptLanguage": "Receipt language",
   "receiptLanguageHint": "Changes the words the reader looks for to find the total and date",
+  "receiptLangChineseTw": "Taiwan (zh-TW)",
   "receiptLangItalian": "Italian",
   "receiptLangEnglish": "English",
   "tryReader": "Try the reader",
@@ -154,22 +345,75 @@
   "dataStaysOnPhoneHint": "Expenses, photos and receipt reading never leave the device. Expenses and photos are encrypted with your password.",
   "exportData": "Export data",
   "exportDataHint": "Database and photos in a .zip file to save wherever you like, e.g. on Drive. The file is not encrypted: your password is needed to create it.",
-  "exportShareTitle": "Export Receipt data",
+  "exportShareTitle": "Export HaiBill data",
   "exportFailed": "Export failed: {error}",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "importBackup": "Import from backup",
   "importBackupHint": "Restores from a zip made with \"Export data\". Replaces the current data.",
   "chooseBackup": "Choose the backup (.zip)",
   "restoreTitle": "Restore the backup?",
   "restoreSummary": "Backup: {expenses, plural, =1{1 expense} other{{expenses} expenses}}, {photos, plural, =1{1 photo} other{{photos} photos}}.",
+  "@restoreSummary": {
+    "placeholders": {
+      "expenses": {
+        "type": "int"
+      },
+      "photos": {
+        "type": "int"
+      }
+    }
+  },
   "restoreSummaryDated": "Backup from {date}: {expenses, plural, =1{1 expense} other{{expenses} expenses}}, {photos, plural, =1{1 photo} other{{photos} photos}}.",
+  "@restoreSummaryDated": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMMM y, HH:mm",
+        "isCustomDateFormat": "true"
+      },
+      "expenses": {
+        "type": "int"
+      },
+      "photos": {
+        "type": "int"
+      }
+    }
+  },
   "restoreReplaceWarning": "All current data ({current, plural, =1{1 expense} other{{current} expenses}}, categories, accounts, limits) will be replaced. If you want to keep it, export it first.",
+  "@restoreReplaceWarning": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      }
+    }
+  },
   "replace": "Replace",
   "restoreDone": "{count, plural, =1{Data restored: 1 expense} other{Data restored: {count} expenses}}",
+  "@restoreDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "restoreFailed": "Restore failed: {error}",
+  "@restoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "backupNotZip": "The file is not a valid zip.",
-  "backupNotReceipt": "This zip is not a Receipt backup.",
+  "backupNotReceipt": "This zip is not a HaiBill backup.",
   "backupDamaged": "The backup is damaged (unreadable manifest).",
-  "backupNewer": "The backup comes from a newer version of the app: update Receipt and try again.",
+  "backupNewer": "The backup comes from a newer version of the app: update HaiBill and try again.",
   "autoBackup": "Encrypted automatic backup",
   "comingSoon": "Coming soon",
   "loadDemo": "Load demo data",
@@ -179,21 +423,28 @@
   "passwordTooShort": "At least 4 characters",
   "passwordsMismatch": "Passwords don't match",
   "useBiometricTitle": "Use your fingerprint?",
-  "useBiometricMessage": "You can open Receipt with your fingerprint instead of typing the password every time. The password stays valid and you can always use it.",
+  "useBiometricMessage": "You can open HaiBill with your fingerprint instead of typing the password every time. The password stays valid and you can always use it.",
   "useBiometric": "Use fingerprint",
   "notNow": "Not now",
   "setupTitle": "Protect your expenses",
-  "setupMessage": "Choose a password to open Receipt: your expenses and photos are encrypted with it. There's no way to recover it: remember it or save it in your password manager.",
+  "setupMessage": "Choose a password to open HaiBill: your expenses and photos are encrypted with it. There's no way to recover it: remember it or save it in your password manager.",
   "password": "Password",
   "repeatPassword": "Repeat the password",
   "continueLabel": "Continue",
   "wrongPassword": "Wrong password",
-  "lockedTitle": "Receipt is locked",
+  "lockedTitle": "HaiBill is locked",
   "lockedMessage": "Enter your password to continue.",
   "tooManyAttempts": "Too many attempts: try again in {seconds} s",
+  "@tooManyAttempts": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "unlock": "Unlock",
-  "biometricPromptUnlock": "Unlock Receipt",
-  "biometricPromptConfirm": "Confirm your fingerprint to unlock Receipt",
+  "biometricPromptUnlock": "Unlock HaiBill",
+  "biometricPromptConfirm": "Confirm your fingerprint to unlock HaiBill",
   "biometricUsePassword": "Use password",
   "ocrTitle": "Receipt reader",
   "copyText": "Copy text",
@@ -202,14 +453,48 @@
   "gallery": "Gallery",
   "ocrIntro": "The text is read with RapidOCR right on your phone, offline.",
   "ocrLines": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@ocrLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ocrBoxes": "Boxes",
-  "updateAvailable": "Receipt {version} is available ({size})",
+  "updateAvailable": "HaiBill {version} is available ({size})",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "updateLater": "Not now",
   "updateNow": "Update",
   "updateTitle": "Update to {version}",
+  "@updateTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "updateDownloading": "Downloading the update…",
   "updateProgress": "{done} of {total}",
-  "updatePermission": "To install the update, Android asks you to allow Receipt to install apps. You only need to do this once.",
+  "@updateProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updatePermission": "To install the update, Android asks you to allow HaiBill to install apps. You only need to do this once.",
   "updateAllow": "Allow",
   "updateInstalling": "The Android installer opens: tap “Update” to finish. Your expenses and photos stay where they are.",
   "updateErrorNetwork": "Download failed. Check your connection and try again.",
@@ -221,8 +506,22 @@
   "updateCheckOnStartHint": "Reads the available version from the Receipt website. None of your data is sent.",
   "updateCheckNow": "Check now",
   "updateInstalledVersion": "Installed version: {version}",
+  "@updateInstalledVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "licenseTitle": "Licence",
   "licenseNotice": "{copyright}. Receipt is free software: you can use, change and redistribute it under the GNU GPL v3, with no warranty. Tap to read the licence and those of third-party software.",
+  "@licenseNotice": {
+    "placeholders": {
+      "copyright": {
+        "type": "String"
+      }
+    }
+  },
   "updateUpToDate": "You already have the latest version",
   "updateCheckFailed": "Can't check for updates: are you online?",
   "scanRecovered": "Android closed Receipt while you were taking the photo: here it is, reading it now.",
@@ -300,7 +599,7 @@
       }
     }
   },
-  "backupNotReceiptDetail": "“{file}” is not a Receipt backup: {missing} not found. The zip contains: {found}.",
+  "backupNotReceiptDetail": "“{file}” is not a HaiBill backup: {missing} not found. The zip contains: {found}.",
   "@backupNotReceiptDetail": {
     "placeholders": {
       "file": {
@@ -323,17 +622,59 @@
   "exportAction": "Export",
   "updateWhatsNew": "What's new",
   "updateDownloadSize": "{size} download",
+  "@updateDownloadSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "islandTooltip": "Your island",
   "islandTitle": "Island {year}",
+  "@islandTitle": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "islandHowTitle": "How it works",
   "islandHowBody": "Every month you stay within your limits you can plant something on the island: you choose what and where.\n\nWhat counts is the total of the categories that have a limit: if one goes over but the others make up for it, the month still counts. You need at least one limit.\n\nThe month must be recorded as regularly as usual: not recording is not saving. The date of the expense counts, not when you enter it.\n\nThe limits of the 5th are the ones that count: if you change them later, for the island they apply from the next month.\n\nEvery year is a new island. If by the end of the year you have planted more than half of its spots, a surprise appears in the middle.",
   "islandPreviousYear": "Previous year's island",
   "islandNextYear": "Next year's island",
   "islandPendingCount": "{count, plural, =1{You have a plant to place} other{You have {count} plants to place}}",
+  "@islandPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "islandChoosePlant": "Choose the plant for {month}",
+  "@islandChoosePlant": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "islandGiftNote": "The plant for {month} is a gift, to show how it works.",
+  "@islandGiftNote": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "islandTapSpot": "Tap a free spot on the island",
   "islandPlaced": "{plant} is on the island",
+  "@islandPlaced": {
+    "placeholders": {
+      "plant": {
+        "type": "String"
+      }
+    }
+  },
   "islandPlantFailed": "Couldn't plant it: something changed, try again.",
   "islandPickerTitle": "What do you want to plant?",
   "islandGroupTree": "Trees",
@@ -344,31 +685,140 @@
   "islandGroupFlower": "Flowers",
   "islandGroupSucculent": "Succulents",
   "islandBlooms": "Flowers {range}",
+  "@islandBlooms": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "islandFruits": "Fruit {range}",
+  "@islandFruits": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "islandFruitsAllYear": "Fruit all year",
   "islandEvergreen": "Evergreen",
   "islandDeciduous": "Bare in winter",
   "islandGiftLabel": "gift",
   "islandRewardProgress": "Plants: {planted} of {needed}. With {needed} by the end of the year, a surprise appears in the middle.",
+  "@islandRewardProgress": {
+    "placeholders": {
+      "planted": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
   "islandRewardReady": "You made it: at the end of the year a surprise appears in the middle.",
   "islandRewardEarned": "This year's reward: {name}",
+  "@islandRewardEarned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "islandRewardMissed": "No reward this year: it took {needed} plants.",
+  "@islandRewardMissed": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
   "islandComplete": "Complete island!",
   "islandCurrentMonth": "{month} so far: {spent} of {limit}",
+  "@islandCurrentMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "islandCurrentOver": "You're over the limits: no plant this month.",
   "islandCurrentGap": "{days} days in a row without expenses: the most for the month is {max}.",
+  "@islandCurrentGap": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "islandCurrentOk": "Recording regularly",
   "islandNoLimits": "To plant you need at least one monthly limit: set one in Categories.",
   "islandNoLimitsThisMonth": "No limits count for the island this month: those set after the 5th count from {month}.",
+  "@islandNoLimitsThisMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "islandMonthPending": "To plant",
   "islandMonthOver": "Over the limits: {spent} of {limit}",
+  "@islandMonthOver": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "islandMonthNoLimits": "No limits",
   "islandMonthNoRecords": "No expenses recorded",
   "islandMonthGap": "{days} days in a row without expenses",
+  "@islandMonthGap": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "islandMonthFew": "Few expenses recorded: {records}, {minimum} needed",
+  "@islandMonthFew": {
+    "placeholders": {
+      "records": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
   "islandMonthInProgress": "In progress",
   "islandLimitChangeTitle": "For the island it counts from {month}",
+  "@islandLimitChangeTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "islandLimitChangeBody": "Limits changed after the 5th count for the island from the next month: for {month} the ones from the start of the month stay. Warnings use the new limit right away.",
+  "@islandLimitChangeBody": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "plantOak": "Oak",
   "plantOlive": "Olive tree",
   "plantMaple": "Maple",

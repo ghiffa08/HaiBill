@@ -1,0 +1,23 @@
+{
+  "id": [
+    "Rilis perdana HaiBill v1.0.0 dengan tampilan minimalis baru & splash screen bertema hangat",
+    "Live Auto-Framing 60fps & Smart Auto-Crop struk otomatis tanpa lag",
+    "Dual-engine offline: RapidOCR + AI Qwen2.5-0.5B INT4 untuk memfilter item belanja bersih tanpa noise",
+    "Dukungan penuh bahasa aplikasi & struk: Taiwan (繁體中文 / ROC 115年), Indonesia, dan Inggris",
+    "Database lokal terenkripsi penuh (SQLite3MultipleCiphers + PIN & Biometrik)"
+  ],
+  "en": [
+    "Initial HaiBill v1.0.0 release with a clean minimalist coral brand & themed splash screen",
+    "60fps Live Auto-Framing camera & 2-stage smart receipt auto-crop",
+    "100% offline dual-engine: RapidOCR + Qwen2.5-0.5B INT4 on-device AI for noise-free item extraction",
+    "Full app & receipt support for Taiwan (Traditional Chinese / ROC calendar), Indonesian, and English",
+    "Fully encrypted local vault (SQLite3MultipleCiphers + PIN & Biometric lock)"
+  ],
+  "zh": [
+    "HaiBill v1.0.0 首發版本，全新極簡珊瑚橘品牌視覺與主題啟動畫面",
+    "60fps 即時自動對焦框選與雙階段智慧發票裁切",
+    "100% 離線雙引擎：RapidOCR + Qwen2.5-0.5B INT4 本機 AI，精準過濾非商品雜訊",
+    "完整支援台灣電子發票（民國年、統編、悠遊卡加值）、印尼與英文收據",
+    "全機密本機資料庫（SQLite3MultipleCiphers 加密 + PIN 碼與指紋解鎖）"
+  ]
+}

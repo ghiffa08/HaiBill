@@ -199,9 +199,11 @@ Future<bool> encryptDatabaseInPlace(File file, String passphrase, {String? tempD
 
 /// Toglie la cifratura da una copia del database (per l'esportazione, che
 /// resta leggibile anche fuori dall'app).
-Future<void> decryptDatabaseCopy(File file, String passphrase) async {
+Future<void> decryptDatabaseCopy(File file, String passphrase, {String? tempDirectory}) async {
   final path = file.path;
+  final tmpDir = tempDirectory ?? p.dirname(path);
   await Isolate.run(() {
+    sqlite3.tempDirectory = tmpDir;
     final db = sqlite3.open(path);
     try {
       db.execute(pragmaKey(passphrase));
@@ -215,10 +217,12 @@ Future<void> decryptDatabaseCopy(File file, String passphrase) async {
 /// Se il database c'è ma questa chiave non lo apre (es. dati rimasti da
 /// un'installazione precedente di cui non c'è più la chiave), lo sposta da
 /// parte invece di cancellarlo. true se l'ha spostato.
-Future<bool> moveAsideIfUnreadable(File file, String passphrase) async {
+Future<bool> moveAsideIfUnreadable(File file, String passphrase, {String? tempDirectory}) async {
   if (!await file.exists() || await isPlainDatabase(file)) return false;
   final path = file.path;
+  final tmpDir = tempDirectory ?? p.dirname(path);
   final readable = await Isolate.run(() {
+    sqlite3.tempDirectory = tmpDir;
     final db = sqlite3.open(path);
     try {
       db.execute(pragmaKey(passphrase));

@@ -4,29 +4,45 @@ import 'package:intl/intl.dart';
 import '../data/database.dart';
 import 'l10n.dart';
 
-/// Euro nel formato della lingua dell'app: "57,46 €", "€57.46".
-String formatCents(BuildContext context, int cents) =>
-    NumberFormat.currency(locale: context.localeTag, symbol: '€', decimalDigits: 2).format(cents / 100);
+/// Format nominal TWD dari satuan sen database (`cents = TWD * 100`).
+/// Bilangan bulat ditampilkan bersih tanpa `.00` (misal `NT$ 125`, `NT$ 1,450`).
+String formatTwd(int cents) {
+  final abs = cents.abs();
+  final sign = cents < 0 ? '-' : '';
+  final isWhole = abs % 100 == 0;
+  final formatted = isWhole
+      ? NumberFormat('#,##0', 'en_US').format(abs ~/ 100)
+      : NumberFormat('#,##0.00', 'en_US').format(abs / 100);
+  return '${sign}NT\$ $formatted';
+}
 
-/// "12,50", "12.50", "€ 1.234,56" -> centesimi. null se non è un importo.
+/// Format TWD (`NT$ 125`, `NT$ 1,450`, atau `NT$ 125.50` jika ada sen).
+String formatCents(BuildContext context, int cents) => formatTwd(cents);
+
+/// "125", "1,450", "1.450", "NT$ 1,450", "125.50" -> centesimi (`TWD * 100`).
+/// Mengembalikan null jika bukan angka valid atau di luar batas wajar.
 int? parseCents(String input) {
-  var s = input.replaceAll(RegExp(r'[€\s]'), '');
+  var s = input.replaceAll(RegExp(r'(?:NT\$|NTD|TWD|[€$元\s])', caseSensitive: false), '');
   if (s.isEmpty) return null;
   if (s.contains(',') && s.contains('.')) {
-    // Il separatore più a destra è quello dei decimali.
+    // Pemisah paling kanan adalah pemisah desimal.
     s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replaceAll('.', '').replaceAll(',', '.') : s.replaceAll(',', '');
-  } else {
-    s = s.replaceAll(',', '.');
+  } else if (s.contains(',')) {
+    // Ribuan seperti "1,450" atau "12,345" -> hapus koma; selain itu anggap desimal.
+    s = RegExp(r'^\d{1,3}(?:,\d{3})+$').hasMatch(s) ? s.replaceAll(',', '') : s.replaceAll(',', '.');
+  } else if (RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(s)) {
+    // Ribuan bertitik seperti "1.500" atau "12.500" (umum diketik pengguna Indonesia) -> hapus titik.
+    s = s.replaceAll('.', '');
   }
   final v = double.tryParse(s);
-  if (v == null || v < 0) return null;
+  if (v == null || !v.isFinite || v < 0 || v > 99999999) return null;
   return (v * 100).round();
 }
 
-/// Importo da mettere in un campo di testo, col separatore decimale della lingua.
+/// Nilai nominal untuk text field input (bilangan bulat bersih jika tanpa sen).
 String centsToInput(BuildContext context, int cents) {
-  final s = (cents / 100).toStringAsFixed(2);
-  return context.localeTag.startsWith('en') ? s : s.replaceAll('.', ',');
+  if (cents % 100 == 0) return (cents ~/ 100).toString();
+  return (cents / 100).toStringAsFixed(2);
 }
 
 /// [s] con la prima lettera maiuscola ("novembre" → "Novembre").
@@ -42,7 +58,7 @@ String formatDay(BuildContext context, DateTime d) {
   if (diff == 1) return context.l10n.yesterday;
   final locale = context.localeTag;
   final s = (d.year == today.year ? DateFormat.MMMMEEEEd(locale) : DateFormat.yMMMMEEEEd(locale)).format(d);
-  return s[0].toUpperCase() + s.substring(1);
+  return capitalized(s);
 }
 
 String formatShortDate(BuildContext context, DateTime d) => DateFormat.yMMMd(context.localeTag).format(d);

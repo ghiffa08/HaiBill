@@ -7,49 +7,71 @@ import '../data/database.dart';
 import 'expense_form_screen.dart';
 import 'format.dart';
 import 'l10n.dart';
+import 'theme/app_theme.dart';
+import 'widgets/pastel_category_badge.dart';
 
-/// ‹ Novembre 2026 ›: cambia il mese condiviso da riepilogo e movimenti.
-/// Toccando il nome del mese si sceglie mese e anno da una griglia.
+/// Pemilih bulan bersih (`‹ Desember 2026 ›`).
 class MonthSwitcher extends StatelessWidget {
-  const MonthSwitcher({super.key});
+  final bool compact;
+  const MonthSwitcher({super.key, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
     final month = AppServices.of(context).month;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ValueListenableBuilder<DateTime>(
       valueListenable: month,
       builder: (context, m, _) {
         final isCurrent = monthOf(DateTime.now()) == m;
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
           children: [
             IconButton(
               tooltip: context.l10n.previousMonth,
-              icon: const Icon(Icons.chevron_left),
+              visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+              icon: Icon(Icons.chevron_left_rounded, size: compact ? 20 : 22),
               onPressed: () => month.value = DateTime(m.year, m.month - 1),
             ),
-            SizedBox(
-              width: 190,
-              child: TextButton(
-                onPressed: () async {
+            Flexible(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () async {
                   final picked = await showMonthPicker(context, initial: m);
                   if (picked != null) month.value = picked;
                 },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(formatMonth(context, m),
-                          overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
-                    ),
-                    const Icon(Icons.arrow_drop_down),
-                  ],
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 12, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          formatMonth(context, m),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: compact ? 13.5 : 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: isDark ? Colors.white70 : AppColors.textMuted,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             IconButton(
               tooltip: context.l10n.nextMonth,
-              icon: const Icon(Icons.chevron_right),
+              visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+              icon: Icon(Icons.chevron_right_rounded, size: compact ? 20 : 22),
               onPressed: isCurrent ? null : () => month.value = nextMonth(m),
             ),
           ],
@@ -59,9 +81,6 @@ class MonthSwitcher extends StatelessWidget {
   }
 }
 
-/// Griglia dei 12 mesi con l'anno da cambiare in alto: per saltare a un
-/// mese lontano senza premere ‹ decine di volte. I mesi futuri sono spenti,
-/// come la freccia › nel MonthSwitcher.
 Future<DateTime?> showMonthPicker(BuildContext context, {required DateTime initial}) =>
     showDialog<DateTime>(context: context, builder: (_) => _MonthPickerDialog(initial));
 
@@ -74,7 +93,7 @@ class _MonthPickerDialog extends StatefulWidget {
 }
 
 class _MonthPickerDialogState extends State<_MonthPickerDialog> {
-  static const firstYear = 2000; // come il calendario del modulo spesa
+  static const firstYear = 2000;
   late int _year = widget.initial.year;
 
   @override
@@ -84,7 +103,8 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
     final now = monthOf(DateTime.now());
     final names = DateFormat.MMM(context.localeTag);
     return AlertDialog(
-      title: Text(l.chooseMonth),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      title: Text(l.chooseMonth, style: const TextStyle(fontWeight: FontWeight.w800)),
       contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       content: SizedBox(
         width: 320,
@@ -96,13 +116,13 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
               children: [
                 IconButton(
                   tooltip: l.previousYear,
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: _year > firstYear ? () => setState(() => _year--) : null,
                 ),
-                Text('$_year', style: Theme.of(context).textTheme.titleLarge),
+                Text('$_year', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 IconButton(
                   tooltip: l.nextYear,
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: _year < now.year ? () => setState(() => _year++) : null,
                 ),
               ],
@@ -127,7 +147,10 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                     }
                     return OutlinedButton(
                       onPressed: enabled ? () => Navigator.pop(context, m) : null,
-                      style: m == now ? OutlinedButton.styleFrom(side: BorderSide(color: scheme.primary)) : null,
+                      style: OutlinedButton.styleFrom(
+                        shape: const StadiumBorder(),
+                        side: m == now ? BorderSide(color: scheme.primary) : const BorderSide(color: Color(0xFFE4E7EE)),
+                      ),
                       child: text,
                     );
                   }(),
@@ -144,7 +167,7 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
   }
 }
 
-/// Riga di una spesa nelle liste.
+/// Baris transaksi bersih ala UI Kit dengan badge pastel bulat & nominal Coral/Dark tegas.
 class ExpenseTile extends StatelessWidget {
   final ExpenseView item;
   final bool showDate;
@@ -153,7 +176,6 @@ class ExpenseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = item.expense;
-    final scheme = Theme.of(context).colorScheme;
     final category = categoryLabel(item.category, context.l10n);
     final subtitle = [
       category,
@@ -161,21 +183,38 @@ class ExpenseTile extends StatelessWidget {
       if (e.note.isNotEmpty) e.note,
     ].join(' · ');
     return ListTile(
-      leading: CategoryAvatar(item.category),
-      title: Text(e.merchant.isEmpty ? category : e.merchant, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: PastelCategoryBadge(category: item.category, size: 44),
+      title: Text(
+        e.merchant.isEmpty ? category : e.merchant,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
+      subtitle: Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+      ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(formatCents(context, e.amountCents), style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 2),
+          Text(
+            formatCents(context, e.amountCents),
+            style: AppTheme.moneyStyle(context, fontSize: 14, color: AppColors.primaryCoral),
+          ),
+          const SizedBox(height: 3),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (e.receiptPath != null) Icon(Icons.receipt_outlined, size: 14, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 4),
-              Icon(accountIcon(item.account.kind), size: 14, color: scheme.onSurfaceVariant),
+              if (e.receiptPath != null)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(Icons.receipt_long_rounded, size: 13, color: AppColors.textMuted),
+                ),
+              Icon(accountIcon(item.account.kind), size: 13, color: AppColors.textMuted),
             ],
           ),
         ],
@@ -196,28 +235,46 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 56, color: scheme.primary),
-          const SizedBox(height: 12),
-          Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.primaryCoral.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 30, color: AppColors.primaryCoral),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 6),
-          Text(message, style: TextStyle(color: scheme.onSurfaceVariant), textAlign: TextAlign.center),
+          Text(
+            message,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted, height: 1.4),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
   }
 }
 
-/// Arancio leggibile sia sul tema chiaro sia su quello scuro.
 Color warningColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
 
-/// Barra di avanzamento verso un limite mensile: colore della categoria,
-/// arancio oltre l'80%, rosso al limite.
 class BudgetBar extends StatelessWidget {
   final int spent, limit;
   final Color color;
@@ -226,19 +283,18 @@ class BudgetBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final barColor = switch (budgetLevel(spent, limit)) {
       BudgetLevel.ok => color,
-      BudgetLevel.near => const Color(0xFFF59E0B),
-      BudgetLevel.reached => scheme.error,
+      BudgetLevel.near => AppColors.budgetWarnAmber,
+      BudgetLevel.reached => AppColors.budgetOverRed,
     };
     return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
+      borderRadius: BorderRadius.circular(999),
       child: LinearProgressIndicator(
         value: (spent / limit).clamp(0, 1).toDouble(),
         minHeight: height,
         color: barColor,
-        backgroundColor: scheme.surfaceContainerHighest,
+        backgroundColor: AppColors.barInactive,
       ),
     );
   }

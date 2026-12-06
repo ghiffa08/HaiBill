@@ -79,20 +79,20 @@ class OcrPipeline {
       final r = image.height > image.width
           ? OcrConfig.maxSideLen / image.height
           : OcrConfig.maxSideLen / image.width;
-      final w = pyRound((image.width * r).truncate() / 32) * 32;
-      final h = pyRound((image.height * r).truncate() / 32) * 32;
-      ratioW = image.width / w;
-      ratioH = image.height / h;
+      final w = math.max(pyRound((image.width * r).truncate() / 32) * 32, 32);
+      final h = math.max(pyRound((image.height * r).truncate() / 32) * 32, 32);
+      ratioW *= image.width / w;
+      ratioH *= image.height / h;
       image = image.resize(w, h);
     }
     if (math.min(image.width, image.height) < OcrConfig.minSideLen) {
       final r = image.height < image.width
           ? OcrConfig.minSideLen / image.height
           : OcrConfig.minSideLen / image.width;
-      final w = pyRound((image.width * r).truncate() / 32) * 32;
-      final h = pyRound((image.height * r).truncate() / 32) * 32;
-      ratioW = image.width / w;
-      ratioH = image.height / h;
+      final w = math.max(pyRound((image.width * r).truncate() / 32) * 32, 32);
+      final h = math.max(pyRound((image.height * r).truncate() / 32) * 32, 32);
+      ratioW *= image.width / w;
+      ratioH *= image.height / h;
       image = image.resize(w, h);
     }
     // Nota: il letterbox di RapidOCR scatta solo per immagini alte <= 30 px o
@@ -207,7 +207,7 @@ class OcrPipeline {
       var count = 0;
       for (var i = 0; i < t; i++) {
         final k = indices[b * t + i];
-        if (k == 0) continue;
+        if (k <= 0 || k >= chars.length) continue;
         if (i > 0 && indices[b * t + i - 1] == k) continue;
         buf.write(chars[k]);
         sum += scores[b * t + i];

@@ -211,12 +211,50 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> init() async {
     WidgetsBinding.instance.addObserver(this);
-    final vault = await _store.read('vault_key');
-    final legacy = await _store.read('lock_hash');
-    _biometric = await _store.read('lock_biometric') == '1';
-    _biometricSealed = await _store.read('vault_bio') != null;
+    String? vault;
+    String? legacy;
+    try {
+      vault = await _store.read('vault_key');
+      legacy = await _store.read('lock_hash');
+      _biometric = await _store.read('lock_biometric') == '1';
+      _biometricSealed = await _store.read('vault_bio') != null;
+      _failures = int.tryParse(await _store.read('lock_failures') ?? '') ?? 0;
+      final retryEpoch = int.tryParse(await _store.read('lock_retry_at') ?? '');
+      if (retryEpoch != null) {
+        _retryAt = DateTime.fromMillisecondsSinceEpoch(retryEpoch);
+      }
+    } catch (_) {
+      // Cegah freeze di splash screen bila Keystore OEM mengalami error baca sementara
+      vault = null;
+      legacy = null;
+      _biometric = false;
+      _biometricSealed = false;
+    }
     _upgrading = vault == null && legacy != null;
     _set(vault == null && legacy == null ? AppLockState.needsSetup : AppLockState.locked);
+  }
+
+  Future<void> _recordFailure() async {
+    _failures++;
+    if (_failures >= 5) {
+      _retryAt = _now().add(Duration(seconds: 30 << min(_failures - 5, 6)));
+    }
+    try {
+      await _store.write('lock_failures', '$_failures');
+      if (_retryAt != null) {
+        await _store.write('lock_retry_at', '${_retryAt!.millisecondsSinceEpoch}');
+      }
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> _resetFailures() async {
+    _failures = 0;
+    _retryAt = null;
+    try {
+      await _store.delete('lock_failures');
+      await _store.delete('lock_retry_at');
+    } catch (_) {}
   }
 
   @override
@@ -316,6 +354,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
       _newKey = true;
     }
     await _storeWithPassword(key, password);
+    await _resetFailures();
     _provide(key);
     if (unlock) enter();
   }
@@ -325,8 +364,17 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     if (_key != null && _state != AppLockState.unlocked) _set(AppLockState.unlocked);
   }
 
-  /// La password è giusta? (Per il cambio password e per l'esportazione.)
-  Future<bool> checkPassword(String password) async => await _openWithPassword(password) != null;
+  /// La password è giusta? (Per il cambio password e per l'esportazione, con protezioni brute-force.)
+  Future<bool> checkPassword(String password) async {
+    if (waitBeforeRetry > Duration.zero) return false;
+    final ok = await _openWithPassword(password) != null;
+    if (ok) {
+      await _resetFailures();
+      return true;
+    }
+    await _recordFailure();
+    return false;
+  }
 
   /// Sblocca con la password. Dopo 5 errori di fila impone un'attesa che
   /// raddoppia a ogni nuovo errore (30 s, 1 min, 2 min…).
@@ -334,8 +382,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     if (waitBeforeRetry > Duration.zero) return false;
     final key = await _openWithPassword(password) ?? (_upgrading ? await _upgradeFromHash(password) : null);
     if (key != null) {
-      _failures = 0;
-      _retryAt = null;
+      await _resetFailures();
       _biometricChanged = false;
       _provide(key);
       // L'impronta era attiva ma non apre (più) la chiave: si chiede se
@@ -343,11 +390,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
       _set(_biometric && !_biometricSealed ? AppLockState.confirmBiometric : AppLockState.unlocked);
       return true;
     }
-    _failures++;
-    if (_failures >= 5) {
-      _retryAt = _now().add(Duration(seconds: 30 << min(_failures - 5, 6)));
-    }
-    notifyListeners();
+    await _recordFailure();
     return false;
   }
 
@@ -363,8 +406,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final (result, bytes) = await _biometricStore.unseal(sealed, reason: reason, cancel: cancel);
       if (result == BiometricResult.ok && bytes != null && bytes.length == 32) {
-        _failures = 0;
-        _retryAt = null;
+        await _resetFailures();
         _provide(DataKey(bytes));
         _set(AppLockState.unlocked);
         return true;

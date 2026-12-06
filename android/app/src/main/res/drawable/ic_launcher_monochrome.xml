@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Even-odd compound path so pill cutouts remain transparent on Material You themed icons -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M42,30 L66,30 C69.87,30 73,33.13 73,37 L73,76.5 C73,77.6 71.75,78.24 70.86,77.6 L65.5,73.7 L60.8,77.3 C60.03,77.89 58.97,77.89 58.2,77.3 L54,74.0 L49.8,77.3 C49.03,77.89 47.97,77.89 47.2,77.3 L42.5,73.7 L37.14,77.6 C36.25,78.24 35,77.6 35,76.5 L35,37 C35,33.13 38.13,30 42,30 Z M44,42 L64,42 C65.1,42 66,42.9 66,44 C66,45.1 65.1,46 64,46 L44,46 C42.9,46 42,45.1 42,44 C42,42.9 42.9,42 44,42 Z M44,51.5 L58.5,51.5 C59.6,51.5 60.5,52.4 60.5,53.5 C60.5,54.6 59.6,55.5 58.5,55.5 L44,55.5 C42.9,55.5 42,54.6 42,53.5 C42,52.4 42.9,51.5 44,51.5 Z M44,61 L52,61 C53.1,61 54,61.9 54,63 C54,64.1 53.1,65 52,65 L44,65 C42.9,65 42,64.1 42,63 C42,61.9 42.9,61 44,61 Z M63.5,60.5 A2.5,2.5 0 1,1 63.49,60.5 Z" />
+</vector>

@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -60,10 +61,13 @@ android {
                 logger.warn("ATTENZIONE: android/key.properties mancante, release firmata con la chiave di debug")
                 signingConfig = signingConfigs.getByName("debug")
             }
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
+
 
 kotlin {
     compilerOptions {
@@ -81,4 +85,11 @@ dependencies {
     implementation("androidx.activity:activity:1.13.0")
     // Richiesta dell'impronta legata alla chiave del Keystore (MainActivity).
     implementation("androidx.biometric:biometric:1.1.0")
+}
+
+configurations.all {
+    resolutionStrategy {
+        force("androidx.test.espresso:espresso-core:3.6.1")
+        force("androidx.test.espresso:espresso-idling-resource:3.6.1")
+    }
 }

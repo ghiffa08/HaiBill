@@ -2,14 +2,21 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
-import '../art/art_ui.dart';
+import '../data/budget.dart';
 import '../data/database.dart';
 import '../island/island_ui.dart';
 import 'color_wheel.dart';
 import 'format.dart';
 import 'l10n.dart';
+import 'theme/app_theme.dart';
 import 'widgets.dart';
+import 'widgets/curved_sheet_scaffold.dart';
+import 'widgets/pastel_category_badge.dart';
+import 'widgets/pill_action_button.dart';
 
+/// Layar `All Categories` identik dengan Row 2 Col 1 UI Kit:
+/// Header Warm Beige + bawah Dark Slate + kartu putih 34px melayang berisi
+/// daftar kategori (`NAMA • NT$ ...` dalam warna Coral) + pill CTA melayang di bawah.
 class CategoriesScreen extends StatelessWidget {
   const CategoriesScreen({super.key});
 
@@ -17,21 +24,34 @@ class CategoriesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppServices.of(context);
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.navCategories),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ValueListenableBuilder<DateTime>(
+      valueListenable: services.month,
+      builder: (context, month, _) => CurvedSheetScaffold(
+        title: l.navCategories,
+        subtitle: 'Pengeluaran ${formatMonth(context, month)}',
+        headerTopPadding: 20,
+        headerBottomPadding: 18,
+        bottomClearance: 10,
         actions: [
-          const PaintingInfoButton(),
           IconButton(
             tooltip: l.newCategory,
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_circle_outline_rounded),
             onPressed: () => showCategoryEditor(context),
           ),
         ],
-      ),
-      body: ValueListenableBuilder<DateTime>(
-        valueListenable: services.month,
-        builder: (context, month, _) => StreamBuilder<List<ExpenseView>>(
+        overlappingBottom: Center(
+          child: SizedBox(
+            width: 210,
+            child: PillActionButton(
+              label: l.newCategory,
+              height: 46,
+              onPressed: () => showCategoryEditor(context),
+            ),
+          ),
+        ),
+        child: StreamBuilder<List<ExpenseView>>(
           stream: services.db.watchExpenses(month, nextMonth(month)),
           builder: (context, expSnap) {
             final totals = <int, int>{};
@@ -45,34 +65,24 @@ class CategoriesScreen extends StatelessWidget {
               builder: (context, snap) {
                 final cats = snap.data ?? const <Category>[];
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 96),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 44),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                      child: Text(
-                        l.categoriesIntro(month),
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    const MonthSwitcher(compact: true),
+                    const SizedBox(height: 10),
+                    for (var i = 0; i < cats.length; i++) ...[
+                      _CategorySheetRow(
+                        category: cats[i],
+                        spent: totals[cats[i].id] ?? 0,
+                        count: counts[cats[i].id] ?? 0,
+                        onTap: () => showCategoryEditor(context, category: cats[i]),
                       ),
-                    ),
-                    for (final c in cats)
-                      ListTile(
-                        leading: CategoryAvatar(c),
-                        title: Text(categoryLabel(c, l)),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l.expenseCount(counts[c.id] ?? 0)),
-                            if (c.monthlyLimitCents != null) ...[
-                              const SizedBox(height: 6),
-                              BudgetBar(spent: totals[c.id] ?? 0, limit: c.monthlyLimitCents!, color: Color(c.color)),
-                              const SizedBox(height: 2),
-                              Text(l.monthlyLimitPerMonth(formatCents(context, c.monthlyLimitCents!))),
-                            ],
-                          ],
+                      if (i < cats.length - 1)
+                        Divider(
+                          height: 1,
+                          indent: 62,
+                          color: isDark ? Colors.white10 : AppColors.dividerSoft,
                         ),
-                        trailing: Text(formatCents(context, totals[c.id] ?? 0), style: Theme.of(context).textTheme.titleSmall),
-                        onTap: () => showCategoryEditor(context, category: c),
-                      ),
+                    ],
                   ],
                 );
               },
@@ -84,42 +94,170 @@ class CategoriesScreen extends StatelessWidget {
   }
 }
 
+class _CategorySheetRow extends StatelessWidget {
+  final Category category;
+  final int spent;
+  final int count;
+  final VoidCallback onTap;
+
+  const _CategorySheetRow({
+    required this.category,
+    required this.spent,
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final limit = category.monthlyLimitCents;
+    final barColor = limit == null
+        ? AppColors.primaryCoral
+        : switch (budgetLevel(spent, limit)) {
+            BudgetLevel.ok => AppColors.budgetSafeGreen,
+            BudgetLevel.near => AppColors.budgetWarnAmber,
+            BudgetLevel.reached => AppColors.budgetOverRed,
+          };
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+        child: Row(
+          children: [
+            PastelCategoryBadge(category: category, size: 46),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Baris judul identik UI Kit: "GROCERY • NT$ 350"
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: categoryLabel(category, l).toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            color: isDark ? Colors.white : AppColors.textPrimary,
+                          ),
+                        ),
+                        const TextSpan(
+                          text: '  •  ',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMuted),
+                        ),
+                        TextSpan(
+                          text: formatCents(context, spent),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryCoral,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        limit != null ? Icons.insights_rounded : Icons.receipt_outlined,
+                        size: 13,
+                        color: limit != null ? barColor : AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          limit != null
+                              ? 'Limit ${formatCents(context, limit)} · ${l.expenseCount(count)}'
+                              : l.expenseCount(count),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (limit != null) ...[
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: (spent / limit).clamp(0.0, 1.0),
+                        minHeight: 4.5,
+                        backgroundColor: isDark ? Colors.white12 : AppColors.barInactive,
+                        valueColor: AlwaysStoppedAnimation(barColor),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFFC0C6D2)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 Future<void> showCategoryEditor(BuildContext context, {Category? category}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    // Senza, il foglio aperto a tutta altezza finisce sotto la barra di
-    // stato e il trattino per trascinarlo è irraggiungibile.
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (_) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: _CategoryEditor(category: category, db: AppServices.of(context).db),
+  final db = AppServices.of(context).db;
+  return Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => _CategoryEditorScreen(category: category, db: db),
     ),
   );
 }
 
-class _CategoryEditor extends StatefulWidget {
+/// Layar `CREATE BUDGET` identik dengan Row 2 Col 3 UI Kit:
+/// Kartu putih melayang + quick-select chip nominal TWD (`NT$ 500` .. `NT$ 10,000`)
+/// + tombol bulat `×` & pill Coral `SIMPAN` di bibir bawah kartu.
+class _CategoryEditorScreen extends StatefulWidget {
   final Category? category;
   final AppDatabase db;
-  const _CategoryEditor({this.category, required this.db});
+  const _CategoryEditorScreen({this.category, required this.db});
 
   @override
-  State<_CategoryEditor> createState() => _CategoryEditorState();
+  State<_CategoryEditorScreen> createState() => _CategoryEditorScreenState();
 }
 
-class _CategoryEditorState extends State<_CategoryEditor> {
-  // Le categorie predefinite si aprono col nome nella lingua dell'app.
-  late final _name = TextEditingController(
-    text: widget.category == null ? '' : categoryLabel(widget.category!, context.l10n),
-  );
-  late final _keywords = TextEditingController(text: widget.category?.keywords.replaceAll(',', ', ') ?? '');
+class _CategoryEditorScreenState extends State<_CategoryEditorScreen> {
+  static const _quickLimitsTwd = [500, 1000, 2000, 3000, 5000, 10000];
+
+  late final TextEditingController _name;
+  late final TextEditingController _keywords;
+  late final TextEditingController _limit;
   late String _icon = widget.category?.icon ?? 'other';
   late int _color = widget.category?.color ?? categoryColors.first;
-  late final _limit = TextEditingController(
-    text: widget.category?.monthlyLimitCents == null ? '' : centsToInput(context, widget.category!.monthlyLimitCents!),
-  );
+  String? _nameError;
   String? _limitError;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    _name = TextEditingController(
+      text: widget.category == null ? '' : categoryLabel(widget.category!, context.l10n),
+    );
+    _keywords = TextEditingController(text: widget.category?.keywords.replaceAll(',', ', ') ?? '');
+    _limit = TextEditingController(
+      text: widget.category?.monthlyLimitCents == null
+          ? ''
+          : centsToInput(context, widget.category!.monthlyLimitCents!),
+    );
+  }
 
   @override
   void dispose() {
@@ -131,8 +269,10 @@ class _CategoryEditorState extends State<_CategoryEditor> {
 
   Future<void> _save() async {
     var name = _name.text.trim();
-    if (name.isEmpty) return;
-    // Nome predefinito non toccato: resta quello italiano, che segue la lingua.
+    if (name.isEmpty) {
+      setState(() => _nameError = 'Nama kategori wajib diisi');
+      return;
+    }
     final cat = widget.category;
     if (cat != null && name == categoryLabel(cat, context.l10n)) name = cat.name;
     final limit = _limit.text.trim().isEmpty ? null : parseCents(_limit.text);
@@ -140,7 +280,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       setState(() => _limitError = context.l10n.limitInvalid);
       return;
     }
-    // Dopo il 5, un limite cambiato vale per l'isola dal mese dopo: lo dice prima.
     if (limit != widget.category?.monthlyLimitCents &&
         !await confirmLimitChangeForIsland(context, AppServices.of(context).db.clock())) {
       return;
@@ -158,8 +297,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     if (mounted) Navigator.pop(context);
   }
 
-  /// Elimina la categoria. Se ha spese, prima chiede in quale categoria
-  /// spostarle: lo storico non si perde.
   Future<void> _delete() async {
     final cat = widget.category!;
     final others = (await widget.db.allCategories()).where((c) => c.id != cat.id).toList();
@@ -167,7 +304,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     if (!mounted) return;
     final l = context.l10n;
     final name = categoryLabel(cat, l);
-    if (count > 0 && others.isEmpty) {
+    if (others.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.onlyCategory)));
       return;
     }
@@ -176,6 +313,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
           title: Text(l.deleteCategoryTitle(name)),
           content: count == 0
               ? Text(l.categoryEmpty)
@@ -206,10 +344,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(ctx).colorScheme.error,
-                foregroundColor: Theme.of(ctx).colorScheme.onError,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.budgetOverRed),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(count == 0 ? l.delete : l.moveAndDelete),
             ),
@@ -224,56 +359,168 @@ class _CategoryEditorState extends State<_CategoryEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final l = context.l10n;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedLimit = parseCents(_limit.text);
+
+    return CurvedSheetScaffold(
+      title: widget.category == null ? l.newCategory : l.editCategory,
+      uppercaseTitle: true,
+      bottomClearance: 12,
+      actions: [
+        if (widget.category != null)
+          IconButton(
+            tooltip: l.delete,
+            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.budgetOverRed),
+            onPressed: _delete,
+          ),
+      ],
+      overlappingBottom: Row(
         children: [
-          Text(widget.category == null ? l.newCategory : l.editCategory, style: text.titleLarge),
-          const SizedBox(height: 16),
+          CircleCloseButton(onTap: () => Navigator.pop(context)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: PillActionButton(
+              label: l.save,
+              height: 48,
+              onPressed: _save,
+            ),
+          ),
+        ],
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 42),
+        children: [
+          Text(
+            l.name,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
           TextField(
             controller: _name,
             autofocus: widget.category == null,
+            textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l.name),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+            decoration: InputDecoration(hintText: l.name, errorText: _nameError),
           ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _limit,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: l.monthlyLimitLabel,
-              suffixText: '€',
-              errorText: _limitError,
-              helperText: l.monthlyLimitHelper,
-              helperMaxLines: 2,
+          const SizedBox(height: 22),
+          // Bagian "Enter/Select Amount" identik dengan Row 2 Col 3 UI Kit
+          Text(
+            l.monthlyLimitLabel,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : AppColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 16),
-          Text(l.icon, style: text.titleSmall),
           const SizedBox(height: 8),
+          TextField(
+            controller: _limit,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: AppTheme.moneyStyle(context, fontSize: 20),
+            onChanged: (_) => setState(() => _limitError = null),
+            decoration: InputDecoration(
+              hintText: 'Kosongkan jika tanpa limit',
+              prefixText: 'NT\$ ',
+              errorText: _limitError,
+            ),
+          ),
+          const SizedBox(height: 14),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 2.15,
+            children: [
+              for (final amt in _quickLimitsTwd)
+                () {
+                  final active = selectedLimit == amt * 100;
+                  return Material(
+                    color: active
+                        ? AppColors.primaryCoral
+                        : (isDark ? const Color(0xFF2B3140) : AppColors.tileSoft),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => setState(() {
+                        _limit.text = '$amt';
+                        _limitError = null;
+                      }),
+                      child: Center(
+                        child: Text(
+                          formatTwd(amt * 100),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: active ? Colors.white : (isDark ? Colors.white : AppColors.textPrimary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }(),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Text(
+            l.icon,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final e in categoryIcons.entries)
-                IconButton.filledTonal(
-                  isSelected: _icon == e.key,
-                  onPressed: () => setState(() => _icon = e.key),
-                  icon: Icon(e.value),
-                  style: IconButton.styleFrom(
-                    backgroundColor: _icon == e.key ? Color(_color).withValues(alpha: 0.25) : null,
-                    foregroundColor: _icon == e.key ? Color(_color) : null,
+                InkWell(
+                  onTap: () => setState(() => _icon = e.key),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: _icon == e.key
+                          ? AppColors.primaryCoral
+                          : (isDark ? Colors.white10 : AppColors.tileSoft),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      e.value,
+                      size: 20,
+                      color: _icon == e.key ? Colors.white : (isDark ? Colors.white70 : AppColors.textPrimary),
+                    ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(l.color, style: text.titleSmall),
-          const SizedBox(height: 8),
+          const SizedBox(height: 18),
+          Text(
+            l.color,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -283,16 +530,15 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                   customBorder: const CircleBorder(),
                   onTap: () => setState(() => _color = c),
                   child: Container(
-                    width: 36,
-                    height: 36,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
                       color: Color(c),
                       shape: BoxShape.circle,
-                      border: Border.all(color: _color == c ? scheme.onSurface : Colors.transparent, width: 3),
+                      border: Border.all(color: _color == c ? scheme.onSurface : Colors.transparent, width: 2.5),
                     ),
                   ),
                 ),
-              // Un colore qualsiasi, dal cerchio dei colori.
               Tooltip(
                 message: l.accentCustom,
                 child: InkWell(
@@ -302,8 +548,8 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                     if (picked != null && mounted) setState(() => _color = picked.toARGB32());
                   },
                   child: Container(
-                    width: 36,
-                    height: 36,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: categoryColors.contains(_color) ? null : Color(_color),
@@ -312,41 +558,39 @@ class _CategoryEditorState extends State<_CategoryEditor> {
                               for (var h = 0; h <= 360; h += 60) HSVColor.fromAHSV(1, h % 360.0, 0.8, 0.9).toColor(),
                             ])
                           : null,
-                      border: Border.all(
-                        color: categoryColors.contains(_color) ? Colors.transparent : scheme.onSurface,
-                        width: 3,
-                      ),
                     ),
-                    child: Icon(Icons.colorize, color: Colors.white, size: 16),
+                    child: const Icon(Icons.colorize, color: Colors.white, size: 16),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          Text(
+            l.keywords,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
           TextField(
             controller: _keywords,
             minLines: 2,
-            maxLines: 5,
+            maxLines: 4,
             decoration: InputDecoration(
-              labelText: l.keywords,
-              helperText: l.keywordsHelper,
-              helperMaxLines: 4,
+              hintText: l.keywordsHelper,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE4E7EE)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: const BorderSide(color: AppColors.primaryCoral, width: 1.6),
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              if (widget.category != null)
-                TextButton.icon(
-                  onPressed: _delete,
-                  style: TextButton.styleFrom(foregroundColor: scheme.error),
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(l.delete),
-                ),
-              const Spacer(),
-              FilledButton(onPressed: _save, child: Text(l.save)),
-            ],
           ),
         ],
       ),

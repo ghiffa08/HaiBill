@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../ui/l10n.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/widgets/pill_action_button.dart';
 import 'app_lock.dart';
 
-/// Copre l'app con la schermata di blocco (o di prima configurazione)
-/// finché serve. L'app sotto resta viva ma nascosta, così sbloccando si
-/// torna esattamente dov'eri.
+/// Menutup aplikasi dengan layar PIN Setup / Unlock bergaya UI Kit
+/// (Row 1 Col 1 `Sign in` dengan header Peach-Coral & Row 1 Col 2 `Register` dengan header Dark Slate).
 class LockGate extends StatelessWidget {
   final AppLock lock;
   final Widget child;
@@ -21,7 +23,7 @@ class LockGate extends StatelessWidget {
         final state = lock.state;
         final cover = switch (state) {
           AppLockState.unlocked => null,
-          AppLockState.loading => const Scaffold(),
+          AppLockState.loading => const Scaffold(backgroundColor: AppColors.canvasDark),
           AppLockState.needsSetup => _SetupScreen(lock),
           AppLockState.locked => _LockScreen(lock),
           AppLockState.confirmBiometric => _ConfirmBiometricScreen(lock),
@@ -30,8 +32,6 @@ class LockGate extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Offstage(offstage: cover != null, child: child),
-            // Overlay proprio: i campi di testo ne hanno bisogno e il
-            // Navigator dell'app è nascosto qui sotto.
             if (cover != null)
               Overlay(
                 key: ValueKey(state),
@@ -44,33 +44,127 @@ class LockGate extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  final IconData icon;
+/// Kerangka layar autentikasi identik dengan `Sign in` / `Register` di UI Kit:
+/// Header berwarna penuh dengan squircle putih berikon koin/gembok di tengah,
+/// diikuti sheet putih melengkung besar (`38px`) dari tengah hingga bawah layar.
+class _AuthCardShell extends StatelessWidget {
+  final Color headerColor;
+  final IconData badgeIcon;
   final String title;
   final String subtitle;
-  const _Header(this.icon, this.title, this.subtitle);
+  final List<Widget> children;
+
+  const _AuthCardShell({
+    required this.headerColor,
+    required this.badgeIcon,
+    required this.title,
+    required this.subtitle,
+    required this.children,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        CircleAvatar(
-          radius: 36,
-          backgroundColor: scheme.primaryContainer,
-          child: Icon(icon, size: 36, color: scheme.onPrimaryContainer),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetColor = isDark ? AppColors.surfaceCardDark : Colors.white;
+
+    return Scaffold(
+      backgroundColor: headerColor,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // Area Header + Squircle Ikon Putih
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFFFFEBEF),
+                      border: Border.all(color: const Color(0xFFFF6B8B), width: 1.8),
+                    ),
+                    child: Icon(badgeIcon, color: const Color(0xFFFF6B8B), size: 22),
+                  ),
+                ),
+              ),
+            ),
+            // Sheet Putih Melengkung Penuh ke Bawah
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: sheetColor,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(38)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 24,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(28, 34, 28, 32),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                              color: isDark ? Colors.white : AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textMuted,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          ...children,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
-        Text(title, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
-        const SizedBox(height: 32),
-      ],
+      ),
     );
   }
 }
 
-class _PasswordField extends StatefulWidget {
+class _PinField extends StatefulWidget {
   final TextEditingController controller;
   final FocusNode? focusNode;
   final String label;
@@ -78,7 +172,9 @@ class _PasswordField extends StatefulWidget {
   final bool autofocus;
   final TextInputAction action;
   final VoidCallback? onSubmitted;
-  const _PasswordField({
+  final bool allowAlphanumericToggle;
+
+  const _PinField({
     required this.controller,
     this.focusNode,
     required this.label,
@@ -86,14 +182,16 @@ class _PasswordField extends StatefulWidget {
     this.autofocus = false,
     this.action = TextInputAction.done,
     this.onSubmitted,
+    this.allowAlphanumericToggle = false,
   });
 
   @override
-  State<_PasswordField> createState() => _PasswordFieldState();
+  State<_PinField> createState() => _PinFieldState();
 }
 
-class _PasswordFieldState extends State<_PasswordField> {
+class _PinFieldState extends State<_PinField> {
   bool _visible = false;
+  bool _alphanumeric = false;
 
   @override
   Widget build(BuildContext context) {
@@ -102,19 +200,39 @@ class _PasswordFieldState extends State<_PasswordField> {
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       obscureText: !_visible,
+      keyboardType: _alphanumeric ? TextInputType.visiblePassword : TextInputType.number,
+      inputFormatters: _alphanumeric ? null : [FilteringTextInputFormatter.digitsOnly],
       enableSuggestions: false,
       autocorrect: false,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: _alphanumeric ? 1.5 : 4),
       textInputAction: widget.action,
       onSubmitted: (_) => widget.onSubmitted?.call(),
       decoration: InputDecoration(
-        labelText: widget.label,
+        hintText: widget.label,
+        hintStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, letterSpacing: 0, color: AppColors.textMuted),
         errorText: widget.error,
-        // Fuori dall'ordine del focus: "Avanti" sulla tastiera deve passare
-        // al campo successivo, non all'occhio.
+        prefixIcon: widget.allowAlphanumericToggle
+            ? ExcludeFocus(
+                child: IconButton(
+                  tooltip: _alphanumeric ? 'PIN Angka' : 'Sandi Huruf',
+                  icon: Icon(
+                    _alphanumeric ? Icons.dialpad_rounded : Icons.abc_rounded,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
+                  onPressed: () => setState(() => _alphanumeric = !_alphanumeric),
+                ),
+              )
+            : const SizedBox(width: 44),
         suffixIcon: ExcludeFocus(
           child: IconButton(
             tooltip: _visible ? context.l10n.hidePassword : context.l10n.showPassword,
-            icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+            icon: Icon(
+              _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
             onPressed: () => setState(() => _visible = !_visible),
           ),
         ),
@@ -123,21 +241,7 @@ class _PasswordFieldState extends State<_PasswordField> {
   }
 }
 
-Widget _page(BuildContext context, List<Widget> children) => Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-            ),
-          ),
-        ),
-      ),
-    );
-
-/// Primo avvio: scelta della password, poi proposta dell'impronta.
+/// Layar pembuatan PIN pertama kali (Header Peach-Coral `#FF986A` ala `Sign in` UI Kit).
 class _SetupScreen extends StatefulWidget {
   final AppLock lock;
   const _SetupScreen(this.lock);
@@ -153,6 +257,13 @@ class _SetupScreenState extends State<_SetupScreen> {
   bool _busy = false;
   bool _askBiometric = false;
 
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
   Future<void> _save() async {
     final p = _password.text;
     setState(() {
@@ -161,9 +272,7 @@ class _SetupScreenState extends State<_SetupScreen> {
     });
     if (_error != null || _confirmError != null) return;
     setState(() => _busy = true);
-    // Crea la chiave dei dati; si entra dopo, così c'è tempo per l'impronta.
     await widget.lock.setPassword(p, unlock: false);
-    // Se c'è un'impronta registrata la proponiamo prima di entrare.
     if (await widget.lock.biometricAvailable()) {
       if (mounted) {
         setState(() {
@@ -191,42 +300,70 @@ class _SetupScreenState extends State<_SetupScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     if (_askBiometric) {
-      return _page(context, [
-        _Header(Icons.fingerprint, l.useBiometricTitle, l.useBiometricMessage),
-        FilledButton.icon(
-          onPressed: _busy ? null : () => _finish(biometric: true),
-          icon: const Icon(Icons.fingerprint),
-          label: Text(l.useBiometric),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _busy ? null : () => _finish(biometric: false),
-          child: Text(l.notNow),
-        ),
-      ]);
+      return _AuthCardShell(
+        headerColor: AppColors.headerPeach,
+        badgeIcon: Icons.fingerprint_rounded,
+        title: l.useBiometricTitle,
+        subtitle: l.useBiometricMessage,
+        children: [
+          Center(
+            child: SizedBox(
+              width: 220,
+              child: PillActionButton(
+                label: l.useBiometric,
+                icon: Icons.fingerprint_rounded,
+                loading: _busy,
+                onPressed: () => _finish(biometric: true),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: TextButton(
+              onPressed: _busy ? null : () => _finish(biometric: false),
+              child: Text(l.notNow, style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ],
+      );
     }
-    return _page(context, [
-      _Header(Icons.lock_outline, l.setupTitle, l.setupMessage),
-      _PasswordField(
-        controller: _password,
-        label: l.password,
-        error: _error,
-        autofocus: true,
-        action: TextInputAction.next,
-      ),
-      const SizedBox(height: 16),
-      _PasswordField(controller: _confirm, label: l.repeatPassword, error: _confirmError, onSubmitted: _save),
-      const SizedBox(height: 24),
-      FilledButton(
-        onPressed: _busy ? null : _save,
-        child: _busy
-            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : Text(l.continueLabel),
-      ),
-    ]);
+    return _AuthCardShell(
+      headerColor: AppColors.headerPeach,
+      badgeIcon: Icons.attach_money_rounded,
+      title: l.setupTitle,
+      subtitle: l.setupMessage,
+      children: [
+        _PinField(
+          controller: _password,
+          label: l.password,
+          error: _error,
+          autofocus: true,
+          action: TextInputAction.next,
+        ),
+        const SizedBox(height: 14),
+        _PinField(
+          controller: _confirm,
+          label: l.repeatPassword,
+          error: _confirmError,
+          onSubmitted: _save,
+        ),
+        const SizedBox(height: 26),
+        Center(
+          child: SizedBox(
+            width: 210,
+            child: PillActionButton(
+              label: l.continueLabel,
+              loading: _busy,
+              onPressed: _save,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
+/// Layar buka kunci PIN (Header Dark Slate `#464E5E` ala `Register` / `Forgot Password` UI Kit).
 class _LockScreen extends StatefulWidget {
   final AppLock lock;
   const _LockScreen(this.lock);
@@ -245,10 +382,7 @@ class _LockScreenState extends State<_LockScreen> {
   @override
   void initState() {
     super.initState();
-    // La schermata sta in un Overlay che LockGate non ricostruisce: segue da
-    // sola il blocco (es. impronte cambiate mentre è aperta).
     widget.lock.addListener(_lockChanged);
-    // Con l'impronta attiva la chiediamo subito, appena la schermata compare.
     if (widget.lock.biometricEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _biometric());
     }
@@ -262,6 +396,7 @@ class _LockScreenState extends State<_LockScreen> {
   void dispose() {
     widget.lock.removeListener(_lockChanged);
     _tick?.cancel();
+    _password.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -296,63 +431,84 @@ class _LockScreenState extends State<_LockScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final wait = widget.lock.waitBeforeRetry;
-    final scheme = Theme.of(context).colorScheme;
-    // Prima apertura dopo l'aggiornamento alla 0.3.5, o impronte cambiate:
-    // spiega perché stavolta serve la password.
     final note = widget.lock.needsPasswordOnce
         ? l.lockedUpgradeMessage
         : widget.lock.biometricChanged
             ? l.biometricChangedMessage
             : null;
-    return _page(context, [
-      _Header(Icons.lock_outline, l.lockedTitle, l.lockedMessage),
-      if (note != null) ...[
-        Card.filled(
-          color: scheme.secondaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+
+    return _AuthCardShell(
+      headerColor: AppColors.canvasDark,
+      badgeIcon: Icons.lock_rounded,
+      title: l.lockedTitle,
+      subtitle: l.lockedMessage,
+      children: [
+        if (note != null) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.primaryCoral.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.shield_outlined, color: scheme.onSecondaryContainer),
-                const SizedBox(width: 12),
-                Expanded(child: Text(note, style: TextStyle(color: scheme.onSecondaryContainer))),
+                const Icon(Icons.shield_outlined, color: AppColors.primaryCoral, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    note,
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.textPrimary),
+                  ),
+                ),
               ],
             ),
           ),
+          const SizedBox(height: 20),
+        ],
+        _PinField(
+          controller: _password,
+          focusNode: _focus,
+          label: l.password,
+          error: wait > Duration.zero ? l.tooManyAttempts(wait.inSeconds + 1) : _error,
+          autofocus: !widget.lock.biometricEnabled,
+          allowAlphanumericToggle: true,
+          onSubmitted: _unlock,
         ),
         const SizedBox(height: 24),
-      ],
-      _PasswordField(
-        controller: _password,
-        focusNode: _focus,
-        label: l.password,
-        error: wait > Duration.zero ? l.tooManyAttempts(wait.inSeconds + 1) : _error,
-        autofocus: !widget.lock.biometricEnabled,
-        onSubmitted: _unlock,
-      ),
-      const SizedBox(height: 24),
-      FilledButton(
-        onPressed: _busy || wait > Duration.zero ? null : _unlock,
-        child: _busy
-            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : Text(l.unlock),
-      ),
-      if (widget.lock.biometricEnabled) ...[
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _biometric,
-          icon: const Icon(Icons.fingerprint),
-          label: Text(l.useBiometric),
+        Center(
+          child: SizedBox(
+            width: 210,
+            child: PillActionButton(
+              label: l.unlock,
+              loading: _busy,
+              onPressed: wait > Duration.zero ? null : _unlock,
+            ),
+          ),
         ),
+        if (widget.lock.biometricEnabled) ...[
+          const SizedBox(height: 22),
+          Center(
+            child: InkWell(
+              onTap: _biometric,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFE4E7EE)),
+                ),
+                child: const Icon(Icons.fingerprint_rounded, color: AppColors.primaryCoral, size: 26),
+              ),
+            ),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 }
 
-/// Password giusta, ma l'impronta era attiva e non apre più la chiave dei
-/// dati (dopo l'aggiornamento alla 0.3.5, o se sono cambiate le impronte del
-/// telefono): si chiede di confermarla una volta.
 class _ConfirmBiometricScreen extends StatefulWidget {
   final AppLock lock;
   const _ConfirmBiometricScreen(this.lock);
@@ -374,24 +530,35 @@ class _ConfirmBiometricScreenState extends State<_ConfirmBiometricScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return _page(context, [
-      _Header(Icons.fingerprint, l.biometricConfirmTitle, l.biometricConfirmMessage),
-      FilledButton.icon(
-        onPressed: _busy ? null : () => _choose(true),
-        icon: const Icon(Icons.fingerprint),
-        label: Text(l.useBiometric),
-      ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: _busy ? null : () => _choose(false),
-        child: Text(l.notNow),
-      ),
-    ]);
+    return _AuthCardShell(
+      headerColor: AppColors.canvasDark,
+      badgeIcon: Icons.fingerprint_rounded,
+      title: l.biometricConfirmTitle,
+      subtitle: l.biometricConfirmMessage,
+      children: [
+        Center(
+          child: SizedBox(
+            width: 220,
+            child: PillActionButton(
+              label: l.useBiometric,
+              icon: Icons.fingerprint_rounded,
+              loading: _busy,
+              onPressed: () => _choose(true),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton(
+            onPressed: _busy ? null : () => _choose(false),
+            child: Text(l.notNow, style: const TextStyle(color: AppColors.textMuted)),
+          ),
+        ),
+      ],
+    );
   }
 }
 
-/// Chiede la password (non l'impronta) prima di un'azione delicata, come
-/// esportare i dati in chiaro. true se è giusta.
 Future<bool> askPassword(
   BuildContext context,
   AppLock lock, {
@@ -446,20 +613,22 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return AlertDialog(
-      icon: const Icon(Icons.lock_outline),
-      title: Text(widget.title),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      icon: const Icon(Icons.lock_outline_rounded, color: AppColors.primaryCoral),
+      title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.message),
+          Text(widget.message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 16),
-          _PasswordField(
+          _PinField(
             controller: _password,
             focusNode: _focus,
             label: l.password,
             error: _error,
             autofocus: true,
+            allowAlphanumericToggle: true,
             onSubmitted: _check,
           ),
         ],
@@ -469,7 +638,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         FilledButton(
           onPressed: _busy ? null : _check,
           child: _busy
-              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : Text(widget.confirm),
         ),
       ],

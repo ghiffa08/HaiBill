@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="HaiBill Logo">
+  <rect x="4" y="4" width="100" height="100" rx="24" fill="#FF8552"/>
+  <path fill="#FFFFFF" d="M42 30h24c3.87 0 7 3.13 7 7v39.5c0 1.1-1.25 1.74-2.14 1.1L65.5 73.7l-4.7 3.6c-.77.59-1.83.59-2.6 0L54 74l-4.2 3.3c-.77.59-1.83.59-2.6 0l-4.7-3.6-5.36 3.9C36.25 78.24 35 77.6 35 76.5V37c0-3.87 3.13-7 7-7z"/>
+  <rect x="42" y="42" width="24" height="4" rx="2" fill="#FF8552"/>
+  <rect x="42" y="51.5" width="18.5" height="4" rx="2" fill="#FF8552"/>
+  <rect x="42" y="61" width="12" height="4" rx="2" fill="#FF8552"/>
+  <circle cx="63.5" cy="63" r="2.5" fill="#FF8552"/>
+</svg>

@@ -1,0 +1,80 @@
+{
+  "language": "id",
+  "name": "Indonesian",
+  "total_anchors": [
+    "TOTAL BAYAR",
+    "TOTAL BELANJA",
+    "GRAND TOTAL",
+    "NET TOTAL",
+    "NETT TOTAL",
+    "TOTAL TAGIHAN",
+    "JUMLAH BAYAR",
+    "JUMLAH",
+    "TOTAL"
+  ],
+  "exclude_anchors": [
+    "SUBTOTAL",
+    "SUB TOTAL",
+    "SUB-TOTAL",
+    "PPN",
+    "PAJAK",
+    "TAX",
+    "DISKON",
+    "HEMAT",
+    "POTONGAN",
+    "DISCOUNT",
+    "TUNAI",
+    "CASH",
+    "KEMBALI",
+    "KEMBALIAN",
+    "CHANGE",
+    "POIN",
+    "MEMBER"
+  ],
+  "currency_symbols": [
+    "Rp",
+    "IDR"
+  ],
+  "date_patterns": [
+    "\\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})\\b",
+    "\\b(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2})\\b"
+  ],
+  "cash_keywords": [
+    "TUNAI",
+    "CASH",
+    "BAYAR",
+    "UANG TUNAI",
+    "QRIS",
+    "DEBIT",
+    "KREDIT",
+    "OVO",
+    "GOPAY",
+    "DANA",
+    "SHOPEEPAY"
+  ],
+  "change_keywords": [
+    "KEMBALI",
+    "KEMBALIAN",
+    "CHANGE"
+  ],
+  "tax_keywords": [
+    "PPN",
+    "PAJAK",
+    "PB1",
+    "TAX",
+    "DPP"
+  ],
+  "subtotal_keywords": [
+    "SUBTOTAL",
+    "SUB TOTAL",
+    "SUB-TOTAL",
+    "HARGA JUAL"
+  ],
+  "discount_keywords": [
+    "DISKON",
+    "DISCOUNT",
+    "HEMAT",
+    "POTONGAN",
+    "VOUCHER"
+  ]
+}

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Chi detiene il copyright di Receipt e dove sta il codice sorgente.
-const receiptCopyright = '© 2026 Emanuele Galiano';
-const receiptSource = 'github.com/emanuelegaliano/Receipt';
+const receiptCopyright = '© 2026 HaiBill';
+const receiptSource = 'github.com/ghiffa08/HaiBill';
 
 /// La pagina delle licenze di Flutter. Le voci vengono dal file NOTICES nella
 /// radice del progetto, che Flutter legge al posto di LICENSE (Receipt con la
@@ -11,7 +11,7 @@ const receiptSource = 'github.com/emanuelegaliano/Receipt';
 /// licenze dei pacchetti pub, raccolte da Flutter da solo.
 void showReceiptLicenses(BuildContext context, String? version) => showLicensePage(
       context: context,
-      applicationName: 'Receipt',
+      applicationName: 'HaiBill',
       applicationVersion: version,
       applicationLegalese: '$receiptCopyright\nGNU GPL v3\n$receiptSource',
     );

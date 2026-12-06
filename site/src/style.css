@@ -2,59 +2,199 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
+/* ==========================================================================
+   Color Scheme & Adaptive Design Tokens (Modern Web Guidance compliant)
+   ========================================================================== */
+:root {
+  --surface-canvas-light: #F7F5F2;
+  --surface-canvas-dark: #151821;
+  --surface-card-light: #FFFFFF;
+  --surface-card-dark: #1F2430;
+  --surface-subtle-light: #EFECE7;
+  --surface-subtle-dark: #282E3D;
+  --text-primary-light: #1E2432;
+  --text-primary-dark: #F4F6FA;
+  --text-muted-light: #697184;
+  --text-muted-dark: #9BA3B5;
+  --border-hairline-light: rgba(30, 36, 50, 0.07);
+  --border-hairline-dark: rgba(255, 255, 255, 0.08);
+  --scrollbar-thumb-light: #B8B2AA;
+  --scrollbar-thumb-dark: #4A5268;
+  --scrollbar-track-light: #F7F5F2;
+  --scrollbar-track-dark: #151821;
+
+  --surface-canvas: var(--surface-canvas-light);
+  --surface-card: var(--surface-card-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --text-primary: var(--text-primary-light);
+  --text-muted: var(--text-muted-light);
+  --border-hairline: var(--border-hairline-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+
+  @media (prefers-color-scheme: dark) {
+    --surface-canvas: var(--surface-canvas-dark);
+    --surface-card: var(--surface-card-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-muted: var(--text-muted-dark);
+    --border-hairline: var(--border-hairline-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+  }
+
+  color-scheme: light dark;
+  accent-color: #FF8552;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface-canvas: var(--surface-canvas-light);
+  --surface-card: var(--surface-card-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --text-primary: var(--text-primary-light);
+  --text-muted: var(--text-muted-light);
+  --border-hairline: var(--border-hairline-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-canvas: var(--surface-canvas-dark);
+  --surface-card: var(--surface-card-dark);
+  --surface-subtle: var(--surface-subtle-dark);
+  --text-primary: var(--text-primary-dark);
+  --text-muted: var(--text-muted-dark);
+  --border-hairline: var(--border-hairline-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
   }
 
   body {
-    @apply bg-[#FAFBFA] text-slate-900 antialiased selection:bg-forest-100 selection:text-forest-800;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: rgba(255, 133, 82, 0.22);
+    color: var(--text-primary);
   }
 }
 
-@keyframes scanline {
-  0% { top: 0%; opacity: 0.8; }
-  50% { opacity: 1; }
-  100% { top: 100%; opacity: 0.8; }
+/* Reusable Ultra-Clean Surface Classes */
+.surface-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 20px 50px -16px rgba(20, 25, 38, 0.06), 0 2px 10px -2px rgba(20, 25, 38, 0.03);
 }
 
-@keyframes floatSlow {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+:root[data-theme="dark"] .surface-card {
+  box-shadow: 0 24px 56px -16px rgba(0, 0, 0, 0.42);
 }
 
-.animate-scan {
-  animation: scanline 3.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.surface-pill {
+  background-color: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-hairline);
 }
 
-.animate-float {
-  animation: floatSlow 5s ease-in-out infinite;
+.text-muted-token {
+  color: var(--text-muted);
+}
+
+.bg-subtle-token {
+  background-color: var(--surface-subtle);
+}
+
+.border-hairline-token {
+  border-color: var(--border-hairline);
+}
+
+/* Native Details Accordion Styling */
+details.faq-item > summary {
+  list-style: none;
+}
+details.faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+details.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+/* Scanner Laser Animation inside Interactive Mockup */
+@keyframes scanSweep {
+  0%, 100% { transform: translateY(0px); opacity: 0.65; }
+  50% { transform: translateY(118px); opacity: 1; }
+}
+
+.scan-laser {
+  animation: scanSweep 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-scan, .animate-float, .animate-pulse { animation: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  .scan-laser {
+    animation: none;
+  }
 }
 
-/* Subtle dot grid background */
-.bg-dot-pattern {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* CSS Scroll-Driven Entry Reveal (with @supports + reduced-motion guard) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes reveal-up {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 24px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    .reveal-card {
+      animation: reveal-up auto cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-timeline: view();
+      animation-range: entry 5% cover 26%;
+    }
+  }
 }
 
-/* Phone frame around the app screenshots. The screenshots are cropped below
-   the status bar: the camera sits in the top bezel, so nothing in the
-   screen is covered or clipped by the rounded corners. */
-.phone {
-  @apply relative w-full max-w-[290px] rounded-[2.6rem] bg-[#1b1d1c] px-[9px] pt-[30px] pb-[18px] shadow-[0_20px_50px_-15px_rgba(15,23,42,0.35)] ring-1 ring-black/10;
+/* JS IntersectionObserver Fallback Classes */
+.reveal-fallback-init {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* Un filo chiaro sul bordo dello schermo: con il tema scuro dell'app
-   altrimenti schermo e cornice si confondono. */
-.phone img {
-  @apply block w-full h-auto rounded-[0.9rem] shadow-[0_0_0_1px_rgba(255,255,255,0.14)];
-}
-.phone::before {
-  content: "";
-  @apply absolute left-1/2 top-[11px] h-[9px] w-[9px] -translate-x-1/2 rounded-full bg-[#2c302e] ring-2 ring-[#232625];
+.reveal-fallback-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
